@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cottage 3D Mesh Viewer</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0a0e1a; color: #fff; font-family: system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+
+  #loading {
+    position: fixed; inset: 0; background: #0a0e1a;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 100; transition: opacity 0.6s;
+  }
+  #loading h1 { font-size: 1.4rem; font-weight: 400; color: #aac; margin-bottom: 2rem; letter-spacing: 0.1em; }
+  #bar-wrap { width: 320px; height: 4px; background: #1e2540; border-radius: 2px; }
+  #bar { height: 100%; width: 0%; background: #5b8af7; border-radius: 2px; transition: width 0.1s; }
+  #pct { margin-top: 0.8rem; font-size: 0.8rem; color: #556; }
+
+  #hud {
+    position: fixed; bottom: 1.4rem; left: 50%; transform: translateX(-50%);
+    background: rgba(0,0,0,0.55); backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 0.55rem 1.4rem;
+    font-size: 0.75rem; color: #8899bb; display: none;
+    white-space: nowrap; user-select: none;
+  }
+  #hud span { color: #aac; }
+
+  #mode-badge {
+    position: fixed; top: 1rem; right: 1rem;
+    background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 6px; padding: 0.35rem 0.8rem;
+    font-size: 0.7rem; color: #667; display: none;
+  }
+  #mode-badge.fly { color: #5bf; border-color: #5bf3; }
+
+  #crosshair {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    width: 16px; height: 16px; display: none; pointer-events: none;
+  }
+  #crosshair::before, #crosshair::after {
+    content: ''; position: absolute; background: rgba(255,255,255,0.7);
+  }
+  #crosshair::before { width: 1px; height: 100%; left: 50%; transform: translateX(-50%); }
+  #crosshair::after  { height: 1px; width: 100%; top: 50%; transform: translateY(-50%); }
+
+  #info {
+    position: fixed; top: 1rem; left: 1rem;
+    font-size: 0.65rem; color: #334; display: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <h1>COTTAGE 3D EXPLORER</h1>
+  <div id="bar-wrap"><div id="bar"></div></div>
+  <div id="pct">Loading mesh…</div>
+</div>
+
+<div id="hud">
+  <span>Click</span> to fly &nbsp;|&nbsp; <span>WASD</span> move &nbsp;|&nbsp;
+  <span>Mouse</span> look &nbsp;|&nbsp; <span>↑↓</span> altitude &nbsp;|&nbsp;
+  <span>Shift</span> fast &nbsp;|&nbsp; <span>ESC</span> release mouse &nbsp;|&nbsp;
+  <span>O</span> orbit mode &nbsp;|&nbsp; <span>R</span> reset
+</div>
+
+<div id="mode-badge">ORBIT</div>
+<div id="crosshair"></div>
+<div id="info"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ── Scene ──────────────────────────────────────────────────────────────────
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb, 600, 1800);
+
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.5, 3000);
+
+// ── Lighting ───────────────────────────────────────────────────────────────
+const ambLight = new THREE.AmbientLight(0xc8d8ff, 0.9);
+scene.add(ambLight);
+
+const sun = new THREE.DirectionalLight(0xfff4d6, 2.2);
+sun.position.set(120, 200, 80);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.near = 0.5;
+sun.shadow.camera.far = 800;
+sun.shadow.camera.left = -300;
+sun.shadow.camera.right = 300;
+sun.shadow.camera.top = 300;
+sun.shadow.camera.bottom = -300;
+sun.shadow.bias = -0.001;
+scene.add(sun);
+
+const fillLight = new THREE.DirectionalLight(0x8899ff, 0.3);
+fillLight.position.set(-80, 50, -100);
+scene.add(fillLight);
+
+// ── Orbit controls ─────────────────────────────────────────────────────────
+const orbit = new OrbitControls(camera, renderer.domElement);
+orbit.enableDamping = true;
+orbit.dampingFactor = 0.07;
+orbit.screenSpacePanning = false;
+orbit.maxPolarAngle = Math.PI / 2 - 0.02;
+orbit.minDistance = 5;
+orbit.maxDistance = 800;
+
+// ── Load GLB ───────────────────────────────────────────────────────────────
+const bar  = document.getElementById('bar');
+const pct  = document.getElementById('pct');
+const loadOverlay = document.getElementById('loading');
+
+const draco = new DRACOLoader();
+draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/libs/draco/gltf/');
+const loader = new GLTFLoader();
+loader.setDRACOLoader(draco);
+loader.load(
+  'cottage_compressed.glb',
+  (gltf) => {
+    const model = gltf.scene;
+
+    // Apply Z-up → Y-up rotation BEFORE computing bounds so centering is correct
+    model.rotation.x = -Math.PI / 2;
+
+    // Centre model at world origin
+    const box = new THREE.Box3().setFromObject(model);
+    const centre = box.getCenter(new THREE.Vector3());
+    const size   = box.getSize(new THREE.Vector3());
+    model.position.sub(centre);
+
+    // Enable shadows on every mesh
+    model.traverse(child => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        mats.forEach(m => {
+          if (!m) return;
+          m.side = THREE.DoubleSide;
+          if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
+          // Discard white "no-coverage" padding pixels from ODM texture atlas
+          m.onBeforeCompile = (shader) => {
+            shader.fragmentShader = shader.fragmentShader.replace(
+              '#include <dithering_fragment>',
+              `#include <dithering_fragment>
+              if (gl_FragColor.r > 0.97 && gl_FragColor.g > 0.97 && gl_FragColor.b > 0.97) discard;`
+            );
+          };
+        });
+      }
+    });
+
+    scene.add(model);
+    window._loadedModel = model;
+
+    // Position camera: above centre, tilted down ~45°
+    const diag = Math.sqrt(size.x * size.x + size.y * size.y);
+    const camDist = diag * 0.6;
+    camera.position.set(camDist * 0.5, camDist * 0.7, camDist * 0.5);
+    camera.lookAt(0, 0, 0);
+    orbit.target.set(0, 0, 0);
+    orbit.update();
+
+    // Store reset state
+    resetPos.copy(camera.position);
+    // resetTarget removed — R key resets to origin
+
+    // Fade out loader, auto-enter fly mode
+    loadOverlay.style.opacity = '0';
+    setTimeout(() => { loadOverlay.style.display = 'none'; }, 700);
+    document.getElementById('hud').style.display = 'block';
+    document.getElementById('mode-badge').style.display = 'block';
+    document.getElementById('info').style.display = 'block';
+    startFly();   // fly mode by default — no clicking required
+
+    console.log(`Bounding box X=${size.x.toFixed(1)}m  Y=${size.y.toFixed(1)}m  Z=${size.z.toFixed(1)}m`);
+    console.log(`If Y is small (~20m) the model is Z-up → needs rotation fix`);
+  },
+  (xhr) => {
+    if (xhr.total) {
+      const p = Math.round(xhr.loaded / xhr.total * 100);
+      bar.style.width = p + '%';
+      pct.textContent = `${p}% — ${(xhr.loaded / 1e6).toFixed(0)} MB`;
+    } else {
+      pct.textContent = `${(xhr.loaded / 1e6).toFixed(0)} MB loaded…`;
+    }
+  },
+  (err) => {
+    pct.textContent = 'Error loading model: ' + err.message;
+    console.error(err);
+  }
+);
+
+// ── FPS Flight controls ───────────────────────────────────────────────────
+// Always in fly mode. Click = lock mouse for look. ESC = release mouse.
+// W/S = move where you look | A/D = strafe | ↑↓ = altitude | ←→ = turn | Shift = fast
+
+const keys = {};
+let speed  = 8;
+let yaw    = 0;   // Y-axis rotation (turn left/right)
+let pitch  = 0;   // X-axis rotation (look up/down)
+let flyMode = false;
+
+camera.rotation.order = 'YXZ';   // standard FPS euler order
+
+const resetPos = new THREE.Vector3();
+const badge     = document.getElementById('mode-badge');
+const crosshair = document.getElementById('crosshair');
+function setBadge(t, c) { badge.textContent = t; badge.className = c || ''; }
+
+// Seed yaw/pitch from the camera's current quaternion
+function seedAngles() {
+  const d = new THREE.Vector3();
+  camera.getWorldDirection(d);
+  // Camera default looks at -Z: atan2(-d.x,-d.z)=0 when d=(0,0,-1) ✓
+  yaw   = Math.atan2(-d.x, -d.z);
+  pitch = Math.asin(Math.max(-1, Math.min(1, d.y)));
+}
+
+function startFly() {
+  flyMode = true;
+  orbit.enabled = false;
+  seedAngles();
+  setBadge('CLICK to lock mouse · WASD move · ←→ turn · ↑↓ altitude · Shift fast · R reset', 'fly');
+  crosshair.style.display = 'block';
+}
+
+// Click = lock pointer for smooth mouse look
+renderer.domElement.addEventListener('click', () => {
+  if (!flyMode) return;
+  renderer.domElement.requestPointerLock();
+});
+
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement) {
+    setBadge('FLY  [ESC = release mouse]', 'fly');
+  } else if (flyMode) {
+    setBadge('CLICK to lock mouse · WASD move · ←→ turn · ↑↓ altitude · Shift fast · R reset', 'fly');
+  }
+});
+
+// ── Mouse look (pointer locked) ───────────────────────────────────────────
+// Matches standard FPS: mouse right = look right, mouse up = look up
+document.addEventListener('mousemove', (e) => {
+  if (!document.pointerLockElement) return;
+  const s = 0.0018;
+  yaw   -= e.movementX * s;   // right = negative yaw = turn right ✓
+  pitch -= e.movementY * s;   // down  = negative pitch = look down ✓
+  pitch  = Math.max(-1.55, Math.min(1.55, pitch));
+});
+
+// ── Left-drag pan (mouse not locked) ─────────────────────────────────────
+let panDrag = false, panX = 0, panY = 0;
+renderer.domElement.addEventListener('mousedown', (e) => {
+  if (e.button === 0 && !document.pointerLockElement) { panDrag = true; panX = e.clientX; panY = e.clientY; }
+});
+document.addEventListener('mousemove', (e) => {
+  if (!panDrag) return;
+  const dx = e.clientX - panX, dy = e.clientY - panY;
+  panX = e.clientX; panY = e.clientY;
+  const spd = 0.08;
+  const r = new THREE.Vector3(-Math.cos(yaw), 0, Math.sin(yaw));
+  camera.position.addScaledVector(r, dx * spd);
+  camera.position.y -= dy * spd;
+});
+document.addEventListener('mouseup', () => { panDrag = false; });
+
+// ── Keys ──────────────────────────────────────────────────────────────────
+document.addEventListener('keydown', (e) => {
+  keys[e.code] = true;
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
+  if (e.code === 'KeyR') {
+    camera.position.copy(resetPos);
+    seedAngles();
+  }
+  if (e.code === 'KeyX') {
+    // Toggle Z-up fix: rotate model -90° around X to convert Z-up → Y-up
+    if (window._loadedModel) {
+      window._loadedModel.rotation.x = window._loadedModel.rotation.x === 0 ? -Math.PI / 2 : 0;
+      console.log('Model X rotation:', window._loadedModel.rotation.x.toFixed(2));
+    }
+  }
+  if (e.code === 'Escape' && document.pointerLockElement) document.exitPointerLock();
+  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') speed = 40;
+});
+document.addEventListener('keyup', (e) => {
+  keys[e.code] = false;
+  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') speed = 8;
+});
+
+// ── Resize ────────────────────────────────────────────────────────────────
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ── Render loop ───────────────────────────────────────────────────────────
+const clock = new THREE.Clock();
+
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  if (flyMode) {
+    // Apply camera orientation from yaw/pitch
+    camera.rotation.set(pitch, yaw, 0, 'YXZ');
+
+    const dist = speed * dt;
+
+    // W/S: move in the direction the camera is facing (full 3D including pitch)
+    const fwd = new THREE.Vector3();
+    camera.getWorldDirection(fwd);
+
+    // A/D: horizontal strafe only (yaw-based, ignores pitch)
+    const right = new THREE.Vector3(-Math.cos(yaw), 0, Math.sin(yaw));
+
+    if (keys['KeyW']) camera.position.addScaledVector(fwd,   dist);
+    if (keys['KeyS']) camera.position.addScaledVector(fwd,  -dist);
+    if (keys['KeyA']) camera.position.addScaledVector(right,  dist);
+    if (keys['KeyD']) camera.position.addScaledVector(right, -dist);
+
+    // Arrows ↑↓ = pure vertical altitude
+    if (keys['ArrowUp'])   camera.position.y += dist;
+    if (keys['ArrowDown']) camera.position.y -= dist;
+
+    // Arrows ←→ = turn (yaw)
+    const rot = 1.5 * dt;
+    if (keys['ArrowLeft'])  yaw += rot;   // turn left = yaw increases
+    if (keys['ArrowRight']) yaw -= rot;   // turn right = yaw decreases
+  }
+
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
