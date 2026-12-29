@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cottage explorer: new house</title>
+<meta name="claude:search" content="Walkable 3D viewer of a new log house (roubenka) standing on a drone-surveyed hillside with its real trees. Walk or fly around, jump to rooms, take off the roof or upper floors, and hide the trees. Works like a first-person game, with mouse and keyboard or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--bg:#16211a;--ink:#f6efdd;--soft:#cfd3bd;--green:#2f6a45;--red:#b8402c}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.4 "Trebuchet MS","Segoe UI",system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+button{font:inherit;font-size:15px;color:var(--ink);background:rgba(22,33,26,.82);border:1px solid rgba(246,239,221,.28);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer;flex:none}
+button:hover{background:rgba(47,106,69,.9)}button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button[aria-pressed=true]{background:var(--green);border-color:var(--ink)}
+#load{position:fixed;inset:0;background:var(--bg);display:grid;place-content:center;gap:14px;text-align:center;z-index:9;padding:24px}
+#load h1{font-size:clamp(28px,6vw,46px);line-height:1.05;margin:0;font-weight:600}
+#load p{margin:0;color:var(--soft)}
+#bar{height:8px;background:#2a3a2f;border-radius:4px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--red)}
+#top{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+#rooms{position:fixed;left:12px;right:12px;bottom:12px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin;padding-bottom:4px}
+#help{position:fixed;left:12px;top:68px;background:rgba(22,33,26,.82);border-radius:8px;padding:10px 14px;font-size:14px;color:var(--soft);max-width:300px;pointer-events:none}
+#help b{color:var(--ink)}
+#stick{position:fixed;left:22px;bottom:84px;width:120px;height:120px;border-radius:50%;background:rgba(22,33,26,.45);border:2px solid rgba(246,239,221,.4);display:none}
+#stick i{position:absolute;left:36px;top:36px;width:44px;height:44px;border-radius:50%;background:rgba(246,239,221,.8)}
+.touch #stick{display:block}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div id="load"><h1>Cottage explorer</h1><p id="msg">Loading the house and the hillside</p><div id="bar"><i></i></div></div>
+<div id="top" class="hide">
+<button id="mode" aria-pressed="true">Walking</button><button id="trees" aria-pressed="true">Trees</button>
+<button data-l="3" aria-pressed="true">Whole house</button><button data-l="2">No roof</button><button data-l="1">Ground floor</button><button data-l="0">Cellar</button>
+<button id="hb">Help</button></div>
+<div id="help" class="hide"></div>
+<div id="stick" class="hide"><i></i></div>
+<div id="rooms" class="hide"></div>
+<script src="house_data_1.js"></script><script src="house_data_2.js"></script><script src="house_data_3.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.8/build/index.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {MeshBVH} from 'three-mesh-bvh';
+// Model metres: x along the house to the east, y towards the lake, z up from the ground floor. On screen: (x, z, -y).
+const $=q=>document.querySelector(q),D=window.HOUSE_DATA||null,touch=matchMedia('(pointer:coarse)').matches;
+const bar=v=>$('#bar i').style.width=Math.round(v*100)+'%';
+function b64buf(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer}
+async function getBin(size){
+  if(D)return b64buf(D.bin);
+  // the model comes in five text parts, so it also loads for people who open a shared link
+  const u=new Uint8Array(size),got=[0,0,0,0,0];
+  const bufs=await Promise.all(got.map(async(_,i)=>{const r=await fetch(`house_${i+1}.json`);if(!r.ok)throw Error('model part '+(i+1)+' did not load');
+    let t='';if(r.body){const rd=r.body.getReader(),dec=new TextDecoder;for(;;){const {done,value}=await rd.read();if(done)break;t+=dec.decode(value,{stream:true});got[i]=t.length;bar(Math.min(1,got.reduce((a,b)=>a+b)/(size*4/3))*.8)}}else t=await r.text();
+    return new Uint8Array(b64buf(JSON.parse(t)[0]))}));
+  let n=0;for(const b of bufs){u.set(b,n);n+=b.length}
+  return u.buffer}
+const texURL=f=>D?D.tex[f]:'tex/'+f;
+
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,touch?1.5:2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+document.body.prepend(renderer.domElement);const cv=renderer.domElement;cv.tabIndex=0;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xa9c6dd);scene.fog=new THREE.Fog(0xa9c6dd,120,420);
+const cam=new THREE.PerspectiveCamera(68,1,.06,900);cam.rotation.order='YXZ';
+function size(){renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?80:66;cam.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+
+const levels={cellar:new THREE.Group,ground:new THREE.Group,top:new THREE.Group,roof:new THREE.Group};
+let treeGroup=new THREE.Group,bvh,meta;
+async function build(){
+  meta=D?D.meta:await (await fetch('house.json')).json();
+  const buf=await getBin(meta.size);$('#msg').textContent='Building';bar(.85);await new Promise(r=>setTimeout(r,30));
+  const T={'<i2':Int16Array,'<u2':Uint16Array,'<u4':Uint32Array,'|i1':Int8Array,'|u1':Uint8Array},S=n=>{const s=meta.sec[n];return new T[s.d](buf,s.o,s.n)};
+  const pos=S('pos'),nor=S('nor'),idx=S('idx'),sc=meta.scale,mats={},ld=new THREE.TextureLoader;
+  const mirror=/stone|plaster|wood|floor$/i;
+  const mat=n=>{if(mats[n])return mats[n];const m=meta.mats[n],c=new THREE.Color().setRGB(...m.c);let r;
+    if(m.e)r=new THREE.MeshBasicMaterial({color:c});
+    else if(m.g)r=new THREE.MeshStandardMaterial({color:m.g===2?0xbfd8e2:c,transparent:true,opacity:m.g===2?.18:n==='Glass clr'?.15:.82,roughness:.1,emissive:m.g===2?0:c,emissiveIntensity:.25,side:THREE.DoubleSide,depthWrite:false});
+    else{r=new THREE.MeshStandardMaterial({color:c,roughness:Math.max(m.r,.25),metalness:m.m*.5,side:THREE.DoubleSide});
+      if(m.t){const t=ld.load(texURL(m.t));t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.wrapS=/tile$/.test(n)?THREE.RepeatWrapping:THREE.MirroredRepeatWrapping;t.wrapT=mirror.test(n)?THREE.MirroredRepeatWrapping:THREE.RepeatWrapping;r.map=t;r.color.set(0xffffff)}}
+    return mats[n]=r};
+  for(const [lv,mn,v0,nv,i0,ni] of meta.chunks){
+    const p=new Float32Array(nv*3),q=new Float32Array(nv*3),uv=new Float32Array(nv*2),m=meta.mats[mn],s=m.s||1;
+    for(let i=0;i<nv;i++){const a=(v0+i)*3,x=pos[a]*sc,y=pos[a+1]*sc,z=pos[a+2]*sc,nx=nor[a],ny=nor[a+1],nz=nor[a+2];
+      p[i*3]=x;p[i*3+1]=z;p[i*3+2]=-y;q[i*3]=nx/127;q[i*3+1]=nz/127;q[i*3+2]=-ny/127;
+      let u,v;if(m.a==='yz'){u=y;v=z}else if(m.a==='xy'||Math.abs(nz)>95){u=x;v=y}else if(Math.abs(nx)>Math.abs(ny)){u=y;v=z}else{u=x;v=z}
+      uv[i*2]=u/s;uv[i*2+1]=v/s}
+    const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(q,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+    g.setIndex(new THREE.BufferAttribute(idx.slice(i0,i0+ni),1));const me=new THREE.Mesh(g,mat(mn));me.castShadow=!m.g&&!m.e;me.receiveShadow=true;levels[lv].add(me)}
+  for(const g of Object.values(levels))scene.add(g);
+  // ground: near grid with the house cut out, then the wider survey
+  const tz=meta.sec.tz,Z=S('tz'),P=[],UV=[],I=[];
+  for(let j=0;j<tz.h;j++)for(let i=0;i<tz.w;i++){const x=tz.x0+i*tz.s,y=tz.y0+j*tz.s;P.push(x,Z[j*tz.w+i]/100,-y);UV.push((x+26)/62,(y+19)/46)}
+  const inh=i=>{const x=P[i*3],y=-P[i*3+2];return x>.12&&x<10.68&&y>.12&&y<6.88};
+  for(let j=0;j<tz.h-1;j++)for(let i=0;i<tz.w-1;i++){const a=j*tz.w+i,b=a+1,c=a+tz.w,d=c+1;if(inh(a)||inh(b)||inh(c)||inh(d))continue;I.push(a,b,d,a,d,c)}
+  const tex=f=>{const t=ld.load(texURL(f));t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t};
+  const gg=new THREE.BufferGeometry;gg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));gg.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));gg.setIndex(I);gg.computeVertexNormals();
+  const gm=new THREE.Mesh(gg,new THREE.MeshStandardMaterial({map:tex('ground.jpg'),roughness:1}));gm.receiveShadow=true;scene.add(gm);
+  {const fo=meta.sec.fo,o=S('fo'),X=S('fx'),Y=S('fy'),F=S('fz'),U=S('fu'),V=S('fv'),n=o.length,p=new Float32Array(n*3),uv=new Float32Array(n*2),ii=[];
+    for(let i=0;i<n;i++){p[i*3]=X[i]/100;p[i*3+1]=F[i]/100;p[i*3+2]=-Y[i]/100;uv[i*2]=U[i]/65535;uv[i*2+1]=V[i]/65535}
+    for(let j=0;j<fo.h-1;j++)for(let i=0;i<fo.w-1;i++){const a=j*fo.w+i,b=a+1,c=a+fo.w,d=c+1;if(o[a]&&o[b]&&o[c]&&o[d])ii.push(a,c,d,a,d,b)}
+    const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(ii);g.computeVertexNormals();
+    scene.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:tex('far.jpg'),roughness:1,side:THREE.DoubleSide})))}
+  const lake=new THREE.Mesh(new THREE.PlaneGeometry(900,500),new THREE.MeshStandardMaterial({color:0x40606a,roughness:.15,metalness:.2}));lake.rotation.x=-Math.PI/2;lake.position.set(0,meta.lake,-298);scene.add(lake);
+  // measured trees as leaf-sized dots
+  const tp=S('tpos'),tc=S('tcol'),near=meta.sec.tpos.near,tot=tp.length/3;
+  const cloud=(a,b,sz)=>{const n=b-a,p=new Float32Array(n*3),keep=touch?.5:1;for(let i=0;i<n;i++){const k=(a+i)*3;p[i*3]=tp[k]/200;p[i*3+1]=tp[k+2]/200;p[i*3+2]=-tp[k+1]/200}
+    const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(tc.slice(a*3,b*3),3,true));g.setDrawRange(0,Math.floor(n*keep));
+    const m=new THREE.PointsMaterial({size:sz/Math.sqrt(keep),vertexColors:true,sizeAttenuation:true});
+    m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying float vA;').replace('#include <color_vertex>','#include <color_vertex>\nvA=float(gl_VertexID%6283)*2.399;');
+      s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vA;').replace('#include <color_fragment>','#include <color_fragment>\nvec2 q=gl_PointCoord-.5;q=vec2(q.x*cos(vA)-q.y*sin(vA),q.x*sin(vA)+q.y*cos(vA));if(length(vec2(q.x,q.y*1.75))>.5)discard;vec3 k=pow(diffuseColor.rgb,vec3(2.0));diffuseColor.rgb=mix(k,vec3(.10,.14,.05),.14)*(1.12+.35*sin(vA*3.)*.5);')};
+    const o=new THREE.Points(g,m);o.frustumCulled=false;treeGroup.add(o)};
+  cloud(0,near,.21);cloud(near,tot,.72);scene.add(treeGroup);
+  // light: 21 June, 17:00
+  const sd=meta.sun.jun17.dir,sun=new THREE.DirectionalLight(0xfff0d8,2.9);sun.position.set(5+sd[0]*40,sd[2]*40,-3-sd[1]*40);sun.target.position.set(5,0,-3);sun.castShadow=true;sun.shadow.mapSize.set(touch?2048:4096,touch?2048:4096);
+  Object.assign(sun.shadow.camera,{left:-17,right:17,top:15,bottom:-15,near:5,far:80});sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;scene.add(sun,sun.target);
+  scene.add(new THREE.HemisphereLight(0xdfeaf5,0x8a7a5c,1.75));
+  for(const [x,y,z,e] of [[3.3,5.0,2.1,9],[8.2,5.0,2.1,9],[8.2,4.6,4.9,8],[2.7,4.6,-.75,7],[8,4.8,-.75,7],[2.8,1.4,-.75,5],[6.6,1.6,2.1,5]]){const l=new THREE.PointLight(0xffc890,e,7,1.6);l.position.set(x,z,-y);scene.add(l)}
+  // collision
+  const cp=S('cpos'),ci=S('cidx'),nh=cp.length/3,np=P.length/3,cpos=new Float32Array((nh+np)*3);
+  for(let i=0;i<nh;i++){cpos[i*3]=cp[i*3]*sc;cpos[i*3+1]=cp[i*3+2]*sc;cpos[i*3+2]=-cp[i*3+1]*sc}cpos.set(P,nh*3);
+  const all=new Uint32Array(ci.length+I.length);all.set(ci);for(let i=0;i<I.length;i++)all[ci.length+i]=I[i]+nh;
+  const cg=new THREE.BufferGeometry;cg.setAttribute('position',new THREE.BufferAttribute(cpos,3));cg.setIndex(new THREE.BufferAttribute(all,1));bvh=new MeshBVH(cg);bar(1);
+  renderer.shadowMap.needsUpdate=true}
+
+// ---- places: name, eye (x, y, z), look at (x, y, z), walking?
+const PL=[['Overview',[-10,17.5,8],[4.6,3.4,.8],0],['Entrance',[6.1,-3,1.2],[6.4,.5,1.2],1],['Living room',[6.0,5.9,1.62],[9.4,3.4,1],1],['Kitchen',[3.2,2.7,1.62],[.6,4.6,1.1],1],['Dining',[6.3,3.6,1.62],[3.0,5.8,1],1],['Back terrace',[.4,8.2,1.62],[5,16,-1],1],['West steps',[-1.95,1.2,1.14],[-1.6,8,-2],1],['Top bedroom',[6.3,5.2,4.42],[8.6,3.2,3.7],1],['Roof terrace',[4.7,1.6,4.46],[1,9,3.4],1],['Workshop',[4.45,2.95,-1.18],[1.2,5.6,-1.8],1],['Boiler and battery',[3.9,3.0,-1.18],[.8,2.75,-1.75],1],['Cellar bedroom',[7.2,3.15,-1.18],[9.6,5.8,-2],1],['Cellar bathroom',[5.2,1.85,-1.18],[1,1.4,-1.8],1],['Lower garden',[2.5,15,-3.6],[4.5,6,-.4],1]];
+let walk=true,yaw=0,pitch=0;const eye=new THREE.Vector3,vel=new THREE.Vector3,key={},joy={x:0,y:0};let ground=false;
+function go(i){const [n,e,t,w]=PL[i];setWalk(!!w);eye.set(e[0],e[2],-e[1]);const d=new THREE.Vector3(t[0],t[2],-t[1]).sub(eye);yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));vel.set(0,0,0);
+  level(3);document.querySelectorAll('#rooms button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i))}
+function setWalk(w){walk=w;$('#mode').textContent=w?'Walking':'Flying';$('#mode').setAttribute('aria-pressed',w);vel.set(0,0,0)}
+function level(l){['cellar','ground','top','roof'].forEach((k,i)=>levels[k].visible=i<=l);document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.l===l));renderer.shadowMap.needsUpdate=true}
+$('#mode').onclick=()=>setWalk(!walk);
+$('#trees').onclick=e=>{treeGroup.visible=!treeGroup.visible;e.currentTarget.setAttribute('aria-pressed',treeGroup.visible)};
+document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{const l=+b.dataset.l;level(l);if(l<3){setWalk(false);eye.set(5.3,[5.5,8.5,12][l],-(-3.5));yaw=0;pitch=-1.02}});
+$('#help').innerHTML=touch?'<b>Left circle</b> move<br><b>Drag</b> look around<br><b>Walking / Flying</b> switches mode<br>Buttons below jump to a room':'<b>W A S D</b> move, <b>drag</b> or click and move the mouse to look<br><b>Shift</b> faster, <b>Space</b> jump<br><b>F</b> walk or fly, in flight <b>↑ ↓</b> height<br><b>R</b> overview, <b>Esc</b> frees the mouse';
+$('#hb').onclick=()=>$('#help').classList.toggle('hide');
+PL.forEach((p,i)=>{const b=document.createElement('button');b.textContent=p[0];b.onclick=()=>{go(i);cv.focus()};$('#rooms').append(b)});
+
+addEventListener('keydown',e=>{key[e.code]=1;if(e.code==='KeyF')setWalk(!walk);if(e.code==='KeyR')go(0);if(['Space','ArrowUp','ArrowDown'].includes(e.code)&&e.target===cv)e.preventDefault()});
+addEventListener('keyup',e=>key[e.code]=0);addEventListener('blur',()=>{for(const k in key)key[k]=0});
+const look=(dx,dy,k)=>{yaw-=dx*k;pitch=Math.max(-1.5,Math.min(1.5,pitch-dy*k))};
+let drag=null,moved=0;
+cv.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};moved=0;try{cv.setPointerCapture(e.pointerId)}catch{}cv.focus()});
+cv.addEventListener('pointermove',e=>{if(document.pointerLockElement===cv){look(e.movementX,e.movementY,.0022);return}if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;look(-dx*(touch?1:1),-dy,touch?.005:.004)});
+cv.addEventListener('pointerup',e=>{if(drag&&moved<4&&e.pointerType==='mouse'&&!document.pointerLockElement){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch{}}drag=null});
+cv.addEventListener('wheel',e=>{if(!walk){const f=new THREE.Vector3(0,0,-1).applyEuler(new THREE.Euler(pitch,yaw,0,'YXZ'));eye.addScaledVector(f,-e.deltaY*.01)}},{passive:true});
+{const st=$('#stick'),k=st.firstElementChild;const mv=e=>{const r=st.getBoundingClientRect();let x=(e.clientX-r.left-60)/46,y=(e.clientY-r.top-60)/46;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}joy.x=x;joy.y=y;k.style.transform=`translate(${x*36}px,${y*36}px)`};
+ const up=()=>{joy.x=joy.y=0;k.style.transform=''};st.addEventListener('pointerdown',e=>{st.setPointerCapture(e.pointerId);mv(e)});st.addEventListener('pointermove',e=>{if(st.hasPointerCapture(e.pointerId))mv(e)});st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up)}
+
+const seg=new THREE.Line3,box=new THREE.Box3,tP=new THREE.Vector3,cP=new THREE.Vector3,R=.22,LEN=1.4,mvv=new THREE.Vector3;
+function step(dt){
+  let x=(key.KeyD?1:0)-(key.KeyA?1:0)+(key.ArrowRight?1:0)-(key.ArrowLeft?1:0)+joy.x,z=(key.KeyS?1:0)-(key.KeyW?1:0)+joy.y;
+  if(walk){z+=(key.ArrowDown?1:0)-(key.ArrowUp?1:0)}
+  mvv.set(x,0,z);if(mvv.length()>1)mvv.normalize();const fast=key.ShiftLeft||key.ShiftRight;
+  if(!walk){mvv.applyEuler(new THREE.Euler(pitch,yaw,0,'YXZ'));mvv.y+=(key.ArrowUp||key.KeyE?1:0)-(key.ArrowDown||key.KeyQ?1:0);eye.addScaledVector(mvv,dt*(fast?18:6));eye.x=Math.max(-90,Math.min(90,eye.x));eye.z=Math.max(-90,Math.min(90,eye.z));eye.y=Math.max(-19,Math.min(70,eye.y));return}
+  mvv.applyAxisAngle(new THREE.Vector3(0,1,0),yaw).multiplyScalar(fast?4.6:2.3);
+  if(ground&&key.Space){vel.y=3.6;ground=false}
+  vel.y=ground?-9.8*dt:vel.y-9.8*dt;
+  eye.addScaledVector(mvv,dt);eye.y+=vel.y*dt;
+  seg.start.copy(eye);seg.end.copy(eye);seg.end.y-=LEN;box.makeEmpty();box.expandByPoint(seg.start);box.expandByPoint(seg.end);box.expandByScalar(R);
+  const y0=seg.start.y;
+  bvh.shapecast({intersectsBounds:b=>b.intersectsBox(box),intersectsTriangle:t=>{const d=t.closestPointToSegment(seg,tP,cP);if(d<R){const dir=cP.sub(tP);if(d>1e-6)dir.multiplyScalar(1/d);else dir.set(0,1,0);seg.start.addScaledVector(dir,R-d);seg.end.addScaledVector(dir,R-d)}}});
+  const dy=seg.start.y-y0;ground=dy>Math.abs(dt*vel.y*.25);eye.copy(seg.start);if(ground)vel.y=0;else if(dy<-1e-4&&vel.y>0)vel.y=0;
+  eye.x=Math.max(-25,Math.min(35,eye.x));eye.z=Math.max(-25.6,Math.min(18,eye.z));if(eye.y<-40)go(0)}
+let last=performance.now(),bob=0,slow=.02,fc=0,qual=0;
+function frame(t){const dt=Math.min(.1,(t-last)/1000);last=t;const n=Math.max(1,Math.ceil(dt/.012));for(let i=0;i<n;i++)step(dt/n);bob+=(eye.y-bob)*(walk?Math.min(1,dt*14):1);if(Math.abs(bob-eye.y)>.6)bob=eye.y;
+  cam.position.set(eye.x,bob,eye.z);cam.rotation.set(pitch,yaw,0);renderer.render(scene,cam);
+  // slower computers: step the picture quality down until it runs smoothly
+  if(dt<.1||slow>0){slow=slow*.95+dt*.05;if(++fc>40&&slow>.04&&qual<3){qual++;fc=0;slow=.02;renderer.setPixelRatio(Math.max(.6,renderer.getPixelRatio()*.72));size();treeGroup.children.forEach(o=>{const g=o.geometry;g.setDrawRange(0,Math.floor(g.drawRange.count*.72));o.material.size*=1.17})}}
+  if(!window.STILL)requestAnimationFrame(frame)}
+build().then(()=>{if(touch)document.body.classList.add('touch');go(0);['#top','#rooms','#help','#stick'].forEach(q=>$(q).classList.remove('hide'));if(touch||innerWidth<700)setTimeout(()=>$('#help').classList.add('hide'),7000);
+  $('#load').remove();window.V={frame,go,PL,eye,key,step,level,setWalk,get ground(){return ground},set yaw(v){yaw=v}};if(!window.STILL)requestAnimationFrame(frame)}).catch(e=>{$('#msg').textContent='The viewer could not start: '+e.message+'. It needs an internet connection and a browser with WebGL 2.'});
+</script>
+</body>
+</html>
