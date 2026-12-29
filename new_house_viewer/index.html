@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Cottage explorer: new house</title>
-<meta name="claude:search" content="Walkable 3D viewer of a new log house (roubenka) standing on a drone-surveyed hillside with its real trees. Walk or fly around, jump to rooms, take off the roof or upper floors, and hide the trees. Works like a first-person game, with mouse and keyboard or touch.">
+<meta name="claude:search" content="Walkable 3D viewer of a new log house (roubenka) standing on a drone-surveyed hillside with its real trees. Walk or fly around, jump to rooms, take off the roof or upper floors, hide the trees, and see the fireplace heating, water pipes and solar electricity drawn through a see-through house. Works like a first-person game, with mouse and keyboard or touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark;--bg:#16211a;--ink:#f6efdd;--soft:#cfd3bd;--green:#2f6a45;--red:#b8402c}
@@ -24,18 +24,33 @@ button[aria-pressed=true]{background:var(--green);border-color:var(--ink)}
 #stick{position:fixed;left:22px;bottom:84px;width:120px;height:120px;border-radius:50%;background:rgba(22,33,26,.45);border:2px solid rgba(246,239,221,.4);display:none}
 #stick i{position:absolute;left:36px;top:36px;width:44px;height:44px;border-radius:50%;background:rgba(246,239,221,.8)}
 .touch #stick{display:block}
+#sys{position:fixed;right:12px;top:68px;bottom:84px;width:min(340px,42vw);display:flex;flex-direction:column;gap:10px;background:rgba(22,33,26,.93);border:1px solid rgba(246,239,221,.28);border-radius:8px;padding:12px;overflow-y:auto;touch-action:pan-y}
+#tabs{display:flex;gap:6px}#tabs button{flex:1;padding:0 6px;font-size:14px}
+#sys p{margin:0;font-size:14px;color:var(--soft)}
+#key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px}#key span{display:flex;align-items:center;gap:6px}#key i{width:20px;height:5px;border-radius:3px;flex:none}
+#steps{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#steps button{display:grid;grid-template-columns:26px 1fr;gap:8px;width:100%;text-align:left;padding:8px;font-size:14px;line-height:1.35;background:rgba(246,239,221,.06)}
+#steps button[aria-current=true]{background:var(--green)}
+#steps b{display:block;color:var(--ink)}#steps small{font-size:13.5px;color:var(--soft)}#steps [aria-current=true] small{color:var(--ink)}
+.num{width:26px;height:26px;border-radius:50%;background:var(--ink);color:#16211a;display:grid;place-content:center;font-weight:700;font-size:14px}
+#marks{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#marks button{position:absolute;left:0;top:0;min-height:0;padding:0;border:2px solid #16211a;width:30px;height:30px;pointer-events:auto;background:var(--ink);color:#16211a}
+#marks button[aria-current=true]{background:var(--red);color:#fff}
+@media(max-width:700px){#sys{left:12px;right:12px;width:auto;top:auto;bottom:76px;max-height:40vh}.sysopen #stick,.sysopen #help{display:none!important}}
 .hide{display:none!important}
 </style>
 </head>
 <body>
 <div id="load"><h1>Cottage explorer</h1><p id="msg">Loading the house and the hillside</p><div id="bar"><i></i></div></div>
 <div id="top" class="hide">
-<button id="mode" aria-pressed="true">Walking</button><button id="trees" aria-pressed="true">Trees</button>
+<button id="mode" aria-pressed="true">Walking</button><button id="trees" aria-pressed="true">Trees</button><button id="sb" aria-pressed="false">Pipes and power</button>
 <button data-l="3" aria-pressed="true">Whole house</button><button data-l="2">No roof</button><button data-l="1">Ground floor</button><button data-l="0">Cellar</button>
 <button id="hb">Help</button></div>
 <div id="help" class="hide"></div>
 <div id="stick" class="hide"><i></i></div>
+<div id="marks" class="hide"></div>
 <div id="rooms" class="hide"></div>
+<aside id="sys" class="hide" aria-label="Pipes and power"><div id="tabs"></div><p id="intro"></p><div id="key"></div><ol id="steps"></ol><button id="solid" aria-pressed="true">See-through house</button><p>The lines show how the parts connect. The installer decides the exact routes.</p></aside>
 <script src="house_data_1.js"></script><script src="house_data_2.js"></script><script src="house_data_3.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.8/build/index.module.js"}}</script>
 <script type="module">
@@ -67,7 +82,7 @@ function size(){renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerW
 addEventListener('resize',size);size();
 
 const levels={cellar:new THREE.Group,ground:new THREE.Group,top:new THREE.Group,roof:new THREE.Group};
-let treeGroup=new THREE.Group,bvh,meta;
+let treeGroup=new THREE.Group,bvh,meta,groundMesh;const outside=[];
 async function build(){
   meta=D?D.meta:await (await fetch('house.json')).json();
   const buf=await getBin(meta.size);$('#msg').textContent='Building';bar(.85);await new Promise(r=>setTimeout(r,30));
@@ -87,7 +102,7 @@ async function build(){
       let u,v;if(m.a==='yz'){u=y;v=z}else if(m.a==='xy'||Math.abs(nz)>95){u=x;v=y}else if(Math.abs(nx)>Math.abs(ny)){u=y;v=z}else{u=x;v=z}
       uv[i*2]=u/s;uv[i*2+1]=v/s}
     const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(q,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));
-    g.setIndex(new THREE.BufferAttribute(idx.slice(i0,i0+ni),1));const me=new THREE.Mesh(g,mat(mn));me.castShadow=!m.g&&!m.e;me.receiveShadow=true;levels[lv].add(me)}
+    g.setIndex(new THREE.BufferAttribute(idx.slice(i0,i0+ni),1));const me=new THREE.Mesh(g,mat(mn));me.castShadow=!m.g&&!m.e;me.receiveShadow=true;me.userData.n=mn;levels[lv].add(me)}
   for(const g of Object.values(levels))scene.add(g);
   // ground: near grid with the house cut out, then the wider survey
   const tz=meta.sec.tz,Z=S('tz'),P=[],UV=[],I=[];
@@ -96,13 +111,13 @@ async function build(){
   for(let j=0;j<tz.h-1;j++)for(let i=0;i<tz.w-1;i++){const a=j*tz.w+i,b=a+1,c=a+tz.w,d=c+1;if(inh(a)||inh(b)||inh(c)||inh(d))continue;I.push(a,b,d,a,d,c)}
   const tex=f=>{const t=ld.load(texURL(f));t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t};
   const gg=new THREE.BufferGeometry;gg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));gg.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));gg.setIndex(I);gg.computeVertexNormals();
-  const gm=new THREE.Mesh(gg,new THREE.MeshStandardMaterial({map:tex('ground.jpg'),roughness:1}));gm.receiveShadow=true;scene.add(gm);
+  const gm=groundMesh=new THREE.Mesh(gg,new THREE.MeshStandardMaterial({map:tex('ground.jpg'),roughness:1}));gm.receiveShadow=true;scene.add(gm);
   {const fo=meta.sec.fo,o=S('fo'),X=S('fx'),Y=S('fy'),F=S('fz'),U=S('fu'),V=S('fv'),n=o.length,p=new Float32Array(n*3),uv=new Float32Array(n*2),ii=[];
     for(let i=0;i<n;i++){p[i*3]=X[i]/100;p[i*3+1]=F[i]/100;p[i*3+2]=-Y[i]/100;uv[i*2]=U[i]/65535;uv[i*2+1]=V[i]/65535}
     for(let j=0;j<fo.h-1;j++)for(let i=0;i<fo.w-1;i++){const a=j*fo.w+i,b=a+1,c=a+fo.w,d=c+1;if(o[a]&&o[b]&&o[c]&&o[d])ii.push(a,c,d,a,d,b)}
     const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(ii);g.computeVertexNormals();
-    scene.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:tex('far.jpg'),roughness:1,side:THREE.DoubleSide})))}
-  const lake=new THREE.Mesh(new THREE.PlaneGeometry(900,500),new THREE.MeshStandardMaterial({color:0x40606a,roughness:.15,metalness:.2}));lake.rotation.x=-Math.PI/2;lake.position.set(0,meta.lake,-298);scene.add(lake);
+    const far=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:tex('far.jpg'),roughness:1,side:THREE.DoubleSide}));outside.push(far);scene.add(far)}
+  const lake=new THREE.Mesh(new THREE.PlaneGeometry(900,500),new THREE.MeshStandardMaterial({color:0x40606a,roughness:.15,metalness:.2}));lake.rotation.x=-Math.PI/2;lake.position.set(0,meta.lake,-298);outside.push(lake);scene.add(lake);
   // measured trees as leaf-sized dots
   const tp=S('tpos'),tc=S('tcol'),near=meta.sec.tpos.near,tot=tp.length/3;
   const cloud=(a,b,sz)=>{const n=b-a,p=new Float32Array(n*3),keep=touch?.5:1;for(let i=0;i<n;i++){const k=(a+i)*3;p[i*3]=tp[k]/200;p[i*3+1]=tp[k+2]/200;p[i*3+2]=-tp[k+1]/200}
@@ -132,11 +147,106 @@ function go(i){const [n,e,t,w]=PL[i];setWalk(!!w);eye.set(e[0],e[2],-e[1]);const
 function setWalk(w){walk=w;$('#mode').textContent=w?'Walking':'Flying';$('#mode').setAttribute('aria-pressed',w);vel.set(0,0,0)}
 function level(l){['cellar','ground','top','roof'].forEach((k,i)=>levels[k].visible=i<=l);document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.l===l));renderer.shadowMap.needsUpdate=true}
 $('#mode').onclick=()=>setWalk(!walk);
-$('#trees').onclick=e=>{treeGroup.visible=!treeGroup.visible;e.currentTarget.setAttribute('aria-pressed',treeGroup.visible)};
+$('#trees').onclick=e=>{const v=e.currentTarget.getAttribute('aria-pressed')!=='true';treeGroup.visible=v;e.currentTarget.setAttribute('aria-pressed',v)};
 document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{const l=+b.dataset.l;level(l);if(l<3){setWalk(false);eye.set(5.3,[5.5,8.5,12][l],-(-3.5));yaw=0;pitch=-1.02}});
 $('#help').innerHTML=touch?'<b>Left circle</b> move<br><b>Drag</b> look around<br><b>Walking / Flying</b> switches mode<br>Buttons below jump to a room':'<b>W A S D</b> move, <b>drag</b> or click and move the mouse to look<br><b>Shift</b> faster, <b>Space</b> jump<br><b>F</b> walk or fly, in flight <b>↑ ↓</b> height<br><b>R</b> overview, <b>Esc</b> frees the mouse';
 $('#hb').onclick=()=>$('#help').classList.toggle('hide');
 PL.forEach((p,i)=>{const b=document.createElement('button');b.textContent=p[0];b.onclick=()=>{go(i);cv.focus()};$('#rooms').append(b)});
+
+// ---- pipes and power. Points are plan metres: x to the east, y from the north wall (0) to the entrance wall (7), z up from the ground floor
+const COL={hot:['#ff4a32','Hot, from the fire'],back:['#4d9dff','Cooled, back to the fire'],safe:['#ffffff','Emergency cooling'],
+  cold:['#35c8e8','Cold water'],tap:['#ff8a2a','Hot water to the taps'],drain:['#a98d63','Waste water'],
+  sun:['#ffd21f','Solar power'],bat:['#5fe070','Battery'],back2:['#ff7ad9','Backup circuit, works in a power cut'],ac:['#b9a4ff','Normal circuit'],grid:['#ffffff','Grid'],gen:['#ff8a2a','Generator']};
+const roofZ=x=>6.72-.466*Math.abs(x-8.1);
+const SYS={
+ heat:{t:'Heating',eye:[1.6,12.2,1.8],at:[4.9,2.6,-.6],intro:'The fire heats the living room and, through a water circuit, the 500 litre tank in the cellar.',
+  lines:[['hot',[[8.75,4.25,1.15],[8.65,4.5,1.0],[8.65,4.5,-.42],[1.22,4.5,-.42],[1.22,4.5,-1.35],[.95,4.2,-1.35]]],
+   ['back',[[.95,4.2,-2.4],[1.42,4.5,-2.4],[1.42,4.5,-.56],[8.95,4.5,-.56],[8.95,4.5,.9],[8.95,4.25,1.05]]],
+   ['safe',[[9.15,4.3,1.2],[9.95,4.55,1.2],[9.95,4.62,-.35],[5.45,4.62,-.35],[5.45,4.75,-2.75]]]],
+  steps:[['Fireplace',[8.98,4.0,1.15],'A heat exchanger above the fire warms water. The rest of the heat goes into the room.',[6.2,5.9,1.7]],
+   ['Pipes under the cellar ceiling',[4.9,4.5,-.5],'About 10 m, insulated, in a wooden casing. Red goes to the tank, blue comes back.',[4.6,6.2,-1.1]],
+   ['Pump',[1.22,4.45,-1.0],'Hot water rises, but the tank is below the fire. So a pump pushes it down. It must be on the battery.',[3.6,4.9,-1.0]],
+   ['500 litre tank',[.875,4.1,-1.8],'Stores about 29 kWh of heat and makes the hot water for the taps.',[3.6,4.6,-1.2]],
+   ['Emergency cooling',[9.95,4.6,.4],'If the pump stops, a valve opens by itself. Cold water cools the fireplace and runs to the drain.',[6.6,5.6,1.7]]]},
+ water:{t:'Water',eye:[-6.2,4.9,1.5],at:[3.2,2.2,-.2],intro:'Cold water comes in, part of it is heated in the tank, and all waste water leaves at the lowest point.',
+  lines:[['cold',[[3.0,8.6,-1.3],[3.0,6.75,-1.3],[3.0,6.75,-.45],[3.0,4.75,-.45],[.62,4.75,-.45],[.62,4.75,-2.55],[.8,4.3,-2.55]]],
+   ['cold',[[2.45,4.75,-.45],[2.45,4.62,-2.1]]],['cold',[[.62,4.75,-.45],[.47,4.75,-.2],[.47,3.12,-.2],[.47,3.12,.9]]],
+   ['cold',[[3.0,6.6,-.3],[1.7,6.6,-.3],[1.7,6.6,.85]]],['cold',[[1.7,6.6,-.3],[.5,6.6,-.3],[.5,5.6,-.3],[.5,5.6,.6]]],
+   ['cold',[[3.0,6.68,-.6],[5.13,6.68,-.6],[5.13,6.68,-1.9]]],['cold',[[4.4,6.68,-.6],[4.4,6.68,-1.9]]],['cold',[[3.0,6.7,-.9],[.55,6.7,-.9],[.55,5.75,-.9],[.55,5.75,-1.95]]],
+   ['cold',[[5.13,6.68,-.45],[5.8,6.68,-.45],[5.8,6.68,2.7],[5.95,6.55,3.6]]],['cold',[[5.8,6.68,2.72],[7.7,6.62,2.72],[7.7,6.3,3.2]]],
+   ['tap',[[1.0,4.1,-.72],[1.0,4.1,-.3],[1.0,3.0,-.3],[.55,3.0,-.3],[.55,3.0,.9]]],['tap',[[1.0,4.1,-.3],[1.0,6.5,-.38],[1.52,6.5,-.38],[1.52,6.5,.85]]],
+   ['tap',[[1.0,5.55,-.36],[.5,5.55,-.6],[.5,5.55,-1.95]]],['tap',[[1.0,6.5,-.38],[2.2,6.55,-.55],[2.2,6.55,-.75]]],['tap',[[2.2,6.55,-.55],[4.95,6.6,-.52],[4.95,6.6,-1.9]]],['tap',[[4.25,6.6,-.52],[4.25,6.6,-1.9]]],
+   ['drain',[[.75,3.05,.8],[.75,3.35,-.15],[.44,3.75,-.2],[.44,4.8,-2.9],[2.6,4.8,-2.92]]],['drain',[[1.6,6.4,.75],[1.35,6.35,-.2],[1.35,4.85,-2.9]]],
+   ['drain',[[4.7,6.3,-2.1],[4.7,5.6,-2.88],[3.35,5.6,-2.9],[2.6,4.8,-2.92]]],['drain',[[2.6,4.55,-2.25],[2.6,4.8,-2.9]]],['drain',[[.9,5.6,-2.7],[.9,4.85,-2.9]]],['drain',[[7.6,6.2,2.9],[7.0,6.6,2.65],[5.45,6.6,2.65],[5.45,6.55,-2.88],[4.7,5.6,-2.88]]],
+   ['drain',[[2.6,4.8,-2.92],[2.6,0,-3.1],[2.6,-3.5,-4.3]]]],
+  steps:[['Water comes in',[3.0,7.3,-1.3],'From the mains or your well, still to be decided. The entry point here is assumed.',[5.2,9.6,1.8]],
+   ['Tank makes hot water',[.875,4.1,-1.2],'Cold water goes in at the bottom. Hot water leaves at the top for the taps.',[3.6,4.6,-1.2]],
+   ['Washing machine',[2.58,4.1,-2.35],'Next to the tank, on the bathroom wall: water and drain are already there.',[4.2,2.2,-1.1]],
+   ['Cellar bathroom',[2.2,6.3,-1.6],'Tub, shower, toilet and two basins.',[5.1,5.1,-1.1]],
+   ['Kitchen',[.6,3.05,1.0],'The sink is almost above the tank, so hot water arrives quickly.',[3.2,3.4,1.7]],
+   ['Bathroom on the ground floor',[1.6,6.4,.95],'Right above the cellar bathroom, so the pipes stay short.',[3.4,4.4,2.1]],
+   ['Toilet on the top floor',[7.6,6.2,3.4],'The furthest point. Basin with cold water only, as drawn.',[5.2,4.4,4.9]],
+   ['Drain',[2.6,-1.6,-3.65],'Everything leaves under the cellar floor, downhill. Sewer or septic tank is still open.',[6.2,-6,-1.6]]]},
+ power:{t:'Electricity',eye:[-2.8,20,5.4],at:[5.6,3.6,.2],intro:'The roof tiles make power. The inverter sends it to the house first, then to the battery, then to the tank as heat.',
+  lines:[['sun',[[11.0,6.8,roofZ(11)],[11.0,-.3,roofZ(11)],[9.6,-.3,roofZ(9.6)],[9.6,6.8,roofZ(9.6)],[8.4,6.8,roofZ(8.4)],[8.4,-.3,roofZ(8.4)],[8.1,-.3,roofZ(8.1)],[5.6,-.3,roofZ(5.6)]]],
+   ['sun',[[7.8,6.8,roofZ(7.8)],[7.8,.3,roofZ(7.8)],[6.5,.3,roofZ(6.5)],[6.5,6.8,roofZ(6.5)],[5.2,6.8,roofZ(5.2)],[5.2,-.3,roofZ(5.2)],[5.6,-.3,roofZ(5.6)],[5.6,.22,roofZ(5.6)],[5.6,.22,-.35],[5.45,.92,-.35],[5.45,.92,-.85]]],
+   ['bat',[[5.35,.82,-1.3],[5.35,.82,-2.4]]],['bat',[[5.35,1.05,-1.3],[5.35,1.45,-1.5],[5.35,1.45,-2.4]]],
+   ['back2',[[5.4,1.14,-1.1],[5.4,1.42,-1.1],[5.4,1.42,-.4],[5.4,4.38,-.4],[1.3,4.38,-.4],[1.24,4.45,-.95]]],['back2',[[5.4,4.38,-.4],[5.4,4.38,-.2],[.7,4.55,-.2],[.7,4.55,1.2]]],
+   ['back2',[[5.4,3.4,-.4],[5.62,3.4,-.1],[5.62,3.4,2.45],[3.3,3.4,2.45],[3.3,3.4,2.2]]],['back2',[[5.62,3.4,2.45],[8.2,2.4,2.45],[8.2,2.4,2.2]]],['back2',[[5.62,3.4,2.45],[5.62,3.4,5.0],[8.1,2.4,5.3],[8.1,2.4,4.9]]],['back2',[[5.4,1.42,-.6],[5.45,1.81,-.6],[5.45,1.81,-1.1]]],
+   ['ac',[[5.44,1.55,-.85],[5.44,1.55,-.3],[.6,1.4,-.3],[.6,1.4,.9]]],['ac',[[5.44,1.55,-.5],[5.3,4.3,-.5],[2.7,4.35,-.5],[2.7,4.5,-2.0]]],['ac',[[2.7,4.35,-.5],[1.35,4.2,-.5],[1.35,4.1,-1.8],[.9,4.1,-1.8]]],
+   ['grid',[[5.3,9.0,-1.0],[5.3,6.8,-1.0],[5.5,6.7,-.25],[5.5,1.6,-.25],[5.5,1.6,-.85]]],
+   ['gen',[[8.65,-4.6,-4.05],[6.6,-1.5,-3.3],[5.7,-.1,-2.6],[5.7,-.1,-1.5],[5.47,.3,-1.5],[5.47,.75,-1.2]]]],
+  steps:[['Solar tiles',[6.4,3.2,roofZ(6.4)],'Both roof slopes. 18 to 26 kWh a day in June, only about 2 in December.',[-1.5,1.5,8.6]],
+   ['Inverter',[5.35,.92,-1.05],'The brain. Turns solar power into house power and decides where it goes. Needs a backup function and a generator input.',[3.3,2.1,-1.1]],
+   ['Battery, 22 kWh',[5.3,1.15,-2.0],'About 3.7 days without sun in normal use, about 10 days for the most important things.',[3.3,2.3,-1.3]],
+   ['Backup circuit',[5.62,3.4,1.2],'Fireplace pump, fridge, lights and router keep running when the grid fails.',[2.6,6.0,1.7]],
+   ['Normal circuit',[.7,1.4,1.0],'Hob, washing machine and other big users. Off in a power cut.',[3.4,2.6,1.7]],
+   ['Spare sun heats the tank',[.95,4.1,-1.8],'When the battery is full, an electric element in the tank stores the rest as hot water.',[3.6,4.6,-1.2]],
+   ['Grid',[5.3,7.6,-1.0],'Fills the gaps, above all in winter. The entry point here is assumed.',[7.6,10.2,1.8]],
+   ['Generator',[8.65,-4.75,-3.7],'Charges the battery through the inverter in a long power cut. Only outdoors, far from windows and doors: the exhaust can kill.',[11.5,-7.5,-1.0]]]}};
+// main equipment, drawn as solid shapes: [x0,y0,z0,x1,y1,z1]
+const BOX={heat:[[8.33,3.95,0,9.63,4.6,1.45],[.45,3.69,-2.72,1.3,4.54,-.74],[1.15,4.4,-1.18,1.3,4.55,-.92]],water:[[.45,3.69,-2.72,1.3,4.54,-.74],[2.28,3.99,-2.78,2.88,4.56,-1.93]],
+ power:[[5.3,.7,-1.3,5.49,1.14,-.82],[5.21,.5,-2.8,5.49,1.11,-1.57],[5.21,1.15,-2.8,5.49,1.76,-1.57],[5.38,1.32,-1.35,5.49,1.62,-.85],[.45,3.69,-2.72,1.3,4.54,-.74],[8.3,-5.0,-4.28,9.0,-4.5,-3.75]]};
+const sysG={},marks=$('#marks'),P3=(x,y,z)=>new THREE.Vector3(x,z,y-7);let cur=null,ghost=true,flow=[];
+function sysBuild(k){if(sysG[k])return sysG[k];const g=new THREE.Group,s=SYS[k];g.userData.flow=[];
+  for(const [c,pts] of s.lines){const path=new THREE.CurvePath,v=pts.map(p=>P3(...p)),r=c==='drain'?.045:.026,q=v.map(p=>p.clone());
+    // straight runs with small rounded corners
+    let a=q[0];for(let i=1;i<q.length;i++){if(i===q.length-1){path.add(new THREE.LineCurve3(a,q[i]));break}
+      const d0=q[i].distanceTo(a),d1=q[i].distanceTo(q[i+1]),m=Math.min(.12,d0*.45,d1*.45),p=q[i].clone().lerp(a,m/d0),n=q[i].clone().lerp(q[i+1],m/d1);path.add(new THREE.LineCurve3(a,p));path.add(new THREE.QuadraticBezierCurve3(p,q[i],n));a=n}
+    const len=path.getLength(),m=new THREE.MeshBasicMaterial({color:COL[c][0],depthTest:false,transparent:true,opacity:.8,toneMapped:false,fog:false});
+    const t=new THREE.Mesh(new THREE.TubeGeometry(path,Math.min(400,Math.ceil(len*14)),r,6),m);t.renderOrder=20;g.add(t);
+    const n=Math.max(1,Math.round(len/.8)),b=new THREE.InstancedMesh(new THREE.SphereGeometry(r*2,10,8),new THREE.MeshBasicMaterial({color:COL[c][0],depthTest:false,transparent:true,toneMapped:false,fog:false}),n);b.renderOrder=21;b.frustumCulled=false;g.add(b);
+    g.userData.flow.push({b,path,len,n})}
+  for(const [a,b,c,d,e,f] of BOX[k]){const o=new THREE.Group,q=new THREE.BoxGeometry(d-a,f-c,e-b),m=new THREE.Mesh(q,new THREE.MeshBasicMaterial({color:0xf6efdd,transparent:true,opacity:.3,depthTest:false,toneMapped:false,fog:false})),l=new THREE.LineSegments(new THREE.EdgesGeometry(q),new THREE.LineBasicMaterial({color:0xf6efdd,transparent:true,opacity:.95,depthTest:false,toneMapped:false,fog:false}));
+    m.renderOrder=18;l.renderOrder=19;o.add(m,l);o.position.set((a+d)/2,(c+f)/2,(b+e)/2-7);g.add(o)}
+  scene.add(g);return sysG[k]=g}
+// see-through house: dark background and one faint material for the whole house, so the coloured lines stand out
+const xray=new THREE.MeshLambertMaterial({color:0xdfeee0,transparent:true,opacity:.055,depthWrite:false,side:THREE.DoubleSide,fog:false}),night=new THREE.Color(0x101b17),day=scene.background;
+function ghostSet(on){for(const lv of Object.values(levels))lv.traverse(o=>{if(!o.isMesh)return;o.userData.m??=o.material;o.userData.s??=o.castShadow;o.material=on?xray:o.userData.m;o.visible=!(on&&/plant|Geranium|rug|wool|cotton|Linen|pot$/i.test(o.userData.n))});
+  scene.background=on?night:day;outside.forEach(o=>o.visible=!on);const gm=groundMesh.material;gm.transparent=on;gm.opacity=on?.16:1;gm.depthWrite=!on;gm.needsUpdate=true;$('#trees').classList.toggle('hide',on)}
+function sysOpen(k,fly=true){for(const n in sysG)sysG[n].visible=false;marks.replaceChildren();cur=k;const on=!!k;$('#sys').classList.toggle('hide',!on);marks.classList.toggle('hide',!on);$('#sb').setAttribute('aria-pressed',on);document.body.classList.toggle('sysopen',on);
+  if(!on){ghostSet(false);treeGroup.visible=$('#trees').getAttribute('aria-pressed')==='true';return}
+  $('#help').classList.add('hide');const s=SYS[k];sysBuild(k).visible=true;ghostSet(ghost);treeGroup.visible=!ghost&&$('#trees').getAttribute('aria-pressed')==='true';
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));$('#intro').textContent=s.intro;
+  $('#key').innerHTML=[...new Set(s.lines.map(l=>l[0]))].map(c=>`<span><i style="background:${COL[c][0]}"></i>${COL[c][1]}</span>`).join('');
+  $('#steps').innerHTML=s.steps.map((p,i)=>`<li><button data-i="${i}"><span class="num">${i+1}</span><span><b>${p[0]}</b><small>${p[2]}</small></span></button></li>`).join('');
+  s.steps.forEach((p,i)=>{const b=document.createElement('button');b.className='num';b.textContent=i+1;b.dataset.i=i;b.setAttribute('aria-label',p[0]);marks.append(b)});
+  document.querySelectorAll('#steps button,#marks button').forEach(b=>b.onclick=()=>stepTo(+b.dataset.i));
+  if(fly){view(s.eye.map((v,i)=>i===1?7-v:v),s.at.map((v,i)=>i===1?7-v:v),true)}$('#sys').scrollTop=0}
+// positions in SYS.eye count y towards the lake, as in the places list
+function view(e,t,wide){setWalk(false);level(3);const a=P3(...e),b=P3(...t);
+  // keep the subject beside the panel instead of behind it
+  if(innerWidth>700){const d=b.clone().sub(a),r=new THREE.Vector3(-d.z,0,d.x).normalize();b.addScaledVector(r,d.length()*.2)}else b.y-=b.distanceTo(a)*.28;
+  if(cam.aspect<1&&wide)a.add(a.clone().sub(b).multiplyScalar(.55));
+  eye.copy(a);bob=eye.y;const d=b.sub(a);yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));document.querySelectorAll('#rooms button').forEach(b=>b.setAttribute('aria-pressed',false))}
+function stepTo(i){const p=SYS[cur].steps[i];view(p[3],p[1]);document.querySelectorAll('#steps button,#marks button').forEach(b=>b.setAttribute('aria-current',+b.dataset.i===i));if(innerWidth<=700)$('#steps').children[i].scrollIntoView({block:'nearest'})}
+for(const k in SYS){const b=document.createElement('button');b.textContent=SYS[k].t;b.dataset.k=k;b.onclick=()=>sysOpen(k);$('#tabs').append(b)}
+$('#sb').onclick=()=>sysOpen(cur?null:'heat');
+$('#solid').onclick=e=>{ghost=!ghost;e.currentTarget.setAttribute('aria-pressed',ghost);sysOpen(cur,false)};
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches,mx=new THREE.Matrix4,pv=new THREE.Vector3;
+function sysFrame(t){if(!cur)return;const tm=still?0:t/1000*.55;
+  for(const f of sysG[cur].userData.flow){for(let i=0;i<f.n;i++){f.path.getPointAt(((i*f.len/f.n+tm)%f.len)/f.len,pv);f.b.setMatrixAt(i,mx.makeTranslation(pv.x,pv.y,pv.z))}f.b.instanceMatrix.needsUpdate=true}
+  cam.updateMatrixWorld();[...marks.children].forEach((m,i)=>{pv.copy(P3(...SYS[cur].steps[i][1])).project(cam);const ok=pv.z<1&&Math.abs(pv.x)<1.05&&Math.abs(pv.y)<1.05;m.style.visibility=ok?'':'hidden';m.style.transform=`translate(${((pv.x+1)/2*innerWidth-15).toFixed(1)}px,${((1-pv.y)/2*innerHeight-15).toFixed(1)}px)`})}
 
 addEventListener('keydown',e=>{key[e.code]=1;if(e.code==='KeyF')setWalk(!walk);if(e.code==='KeyR')go(0);if(['Space','ArrowUp','ArrowDown'].includes(e.code)&&e.target===cv)e.preventDefault()});
 addEventListener('keyup',e=>key[e.code]=0);addEventListener('blur',()=>{for(const k in key)key[k]=0});
@@ -166,12 +276,12 @@ function step(dt){
   eye.x=Math.max(-25,Math.min(35,eye.x));eye.z=Math.max(-25.6,Math.min(18,eye.z));if(eye.y<-40)go(0)}
 let last=performance.now(),bob=0,slow=.02,fc=0,qual=0;
 function frame(t){const dt=Math.min(.1,(t-last)/1000);last=t;const n=Math.max(1,Math.ceil(dt/.012));for(let i=0;i<n;i++)step(dt/n);bob+=(eye.y-bob)*(walk?Math.min(1,dt*14):1);if(Math.abs(bob-eye.y)>.6)bob=eye.y;
-  cam.position.set(eye.x,bob,eye.z);cam.rotation.set(pitch,yaw,0);renderer.render(scene,cam);
+  cam.position.set(eye.x,bob,eye.z);cam.rotation.set(pitch,yaw,0);sysFrame(t);renderer.render(scene,cam);
   // slower computers: step the picture quality down until it runs smoothly
   if(dt<.1||slow>0){slow=slow*.95+dt*.05;if(++fc>40&&slow>.04&&qual<3){qual++;fc=0;slow=.02;renderer.setPixelRatio(Math.max(.6,renderer.getPixelRatio()*.72));size();treeGroup.children.forEach(o=>{const g=o.geometry;g.setDrawRange(0,Math.floor(g.drawRange.count*.72));o.material.size*=1.17})}}
   if(!window.STILL)requestAnimationFrame(frame)}
-build().then(()=>{if(touch)document.body.classList.add('touch');go(Math.max(0,PL.findIndex(p=>p[0].toLowerCase().replace(/ /g,'-')===location.hash.slice(1))));['#top','#rooms','#help','#stick'].forEach(q=>$(q).classList.remove('hide'));if(touch||innerWidth<700)setTimeout(()=>$('#help').classList.add('hide'),7000);
-  $('#load').remove();window.V={frame,go,PL,eye,key,step,level,setWalk,get ground(){return ground},set yaw(v){yaw=v}};if(!window.STILL)requestAnimationFrame(frame)}).catch(e=>{$('#msg').textContent='The viewer could not start: '+e.message+'. It needs an internet connection and a browser with WebGL 2.'});
+build().then(()=>{if(touch)document.body.classList.add('touch');go(Math.max(0,PL.findIndex(p=>p[0].toLowerCase().replace(/ /g,'-')===location.hash.slice(1))));if(SYS[location.hash.slice(1)])sysOpen(location.hash.slice(1));['#top','#rooms','#help','#stick'].forEach(q=>$(q).classList.remove('hide'));if(touch||innerWidth<700)setTimeout(()=>$('#help').classList.add('hide'),7000);
+  $('#load').remove();window.V={frame,sysOpen,stepTo,SYS,go,PL,eye,key,step,level,setWalk,get ground(){return ground},set yaw(v){yaw=v}};if(!window.STILL)requestAnimationFrame(frame)}).catch(e=>{$('#msg').textContent='The viewer could not start: '+e.message+'. It needs an internet connection and a browser with WebGL 2.'});
 </script>
 </body>
 </html>
