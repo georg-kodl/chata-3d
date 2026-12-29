@@ -125,7 +125,7 @@ async function build(){
   renderer.shadowMap.needsUpdate=true}
 
 // ---- places: name, eye (x, y, z), look at (x, y, z), walking?
-const PL=[['Overview',[-10,17.5,8],[4.6,3.4,.8],0],['Entrance',[6.1,-3,1.2],[6.4,.5,1.2],1],['Living room',[6.0,5.9,1.62],[9.4,3.4,1],1],['Kitchen',[3.2,2.7,1.62],[.6,4.6,1.1],1],['Dining',[6.3,3.6,1.62],[3.0,5.8,1],1],['Back terrace',[.4,8.2,1.62],[5,16,-1],1],['West steps',[-1.95,1.2,1.14],[-1.6,8,-2],1],['Top bedroom',[6.3,5.2,4.42],[8.6,3.2,3.7],1],['Roof terrace',[4.7,1.6,4.46],[1,9,3.4],1],['Workshop',[4.45,2.95,-1.18],[1.2,5.6,-1.8],1],['Boiler and battery',[3.9,3.0,-1.18],[.8,2.75,-1.75],1],['Cellar bedroom',[7.2,3.15,-1.18],[9.6,5.8,-2],1],['Cellar bathroom',[5.2,1.85,-1.18],[1,1.4,-1.8],1],['Lower garden',[2.5,15,-3.6],[4.5,6,-.4],1]];
+const PL=[['Overview',[-10,17.5,8],[4.6,3.4,.8],0],['Entrance',[6.1,-3,1.2],[6.4,.5,1.2],1],['Living room',[6.0,5.9,1.62],[9.4,3.4,1],1],['Kitchen',[3.2,2.7,1.62],[.6,4.6,1.1],1],['Dining',[6.3,3.6,1.62],[3.0,5.8,1],1],['Back terrace',[.4,8.2,1.62],[5,16,-1],1],['West steps',[-1.95,1.2,1.14],[-1.6,8,-2],1],['Top bedroom',[6.3,5.2,4.42],[8.6,3.2,3.7],1],['Roof terrace',[4.7,1.6,4.46],[1,9,3.4],1],['Workshop',[4.45,2.95,-1.18],[1.2,5.6,-1.8],1],['Tank and washing machine',[4.55,4.75,-1.18],[1.5,2.7,-2],1],['Battery',[3.55,5.0,-1.18],[5.4,6.1,-1.9],1],['Cellar bedroom',[7.2,3.15,-1.18],[9.6,5.8,-2],1],['Cellar bathroom',[5.2,1.85,-1.18],[1,1.4,-1.8],1],['Lower garden',[2.5,15,-3.1],[4.5,6,-.4],1]];
 let walk=true,yaw=0,pitch=0;const eye=new THREE.Vector3,vel=new THREE.Vector3,key={},joy={x:0,y:0};let ground=false;
 function go(i){const [n,e,t,w]=PL[i];setWalk(!!w);eye.set(e[0],e[2],-e[1]);const d=new THREE.Vector3(t[0],t[2],-t[1]).sub(eye);yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));vel.set(0,0,0);
   level(3);document.querySelectorAll('#rooms button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i))}
@@ -170,7 +170,7 @@ function frame(t){const dt=Math.min(.1,(t-last)/1000);last=t;const n=Math.max(1,
   // slower computers: step the picture quality down until it runs smoothly
   if(dt<.1||slow>0){slow=slow*.95+dt*.05;if(++fc>40&&slow>.04&&qual<3){qual++;fc=0;slow=.02;renderer.setPixelRatio(Math.max(.6,renderer.getPixelRatio()*.72));size();treeGroup.children.forEach(o=>{const g=o.geometry;g.setDrawRange(0,Math.floor(g.drawRange.count*.72));o.material.size*=1.17})}}
   if(!window.STILL)requestAnimationFrame(frame)}
-build().then(()=>{if(touch)document.body.classList.add('touch');go(0);['#top','#rooms','#help','#stick'].forEach(q=>$(q).classList.remove('hide'));if(touch||innerWidth<700)setTimeout(()=>$('#help').classList.add('hide'),7000);
+build().then(()=>{if(touch)document.body.classList.add('touch');go(Math.max(0,PL.findIndex(p=>p[0].toLowerCase().replace(/ /g,'-')===location.hash.slice(1))));['#top','#rooms','#help','#stick'].forEach(q=>$(q).classList.remove('hide'));if(touch||innerWidth<700)setTimeout(()=>$('#help').classList.add('hide'),7000);
   $('#load').remove();window.V={frame,go,PL,eye,key,step,level,setWalk,get ground(){return ground},set yaw(v){yaw=v}};if(!window.STILL)requestAnimationFrame(frame)}).catch(e=>{$('#msg').textContent='The viewer could not start: '+e.message+'. It needs an internet connection and a browser with WebGL 2.'});
 </script>
 </body>
