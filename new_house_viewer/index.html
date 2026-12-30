@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Cottage explorer: new house</title>
-<meta name="claude:search" content="Walkable 3D viewer of a new log house (roubenka) standing on a drone-surveyed hillside with its real trees. Walk or fly around, jump to rooms, take off the roof or upper floors, hide the trees, and see the heating, warm floors, water, fresh air, solar electricity and smart safety devices drawn through a see-through house. Works like a first-person game, with mouse and keyboard or touch.">
+<meta name="claude:search" content="Walkable 3D viewer of a new log house (roubenka) standing on a drone-surveyed hillside with its real trees. Walk or fly around, jump to rooms, take off the roof or upper floors, hide the trees, and see the heating, warm floors, water, fresh air, solar electricity and smart safety devices drawn through a see-through house, and try a glass roof, summer shade or glass sides on the roof terrace. Works like a first-person game, with mouse and keyboard or touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta property="og:title" content="Our new house in 3D"><meta property="og:description" content="Walk through the house and garden. Works on phone and computer."><meta property="og:type" content="website"><meta property="og:url" content="https://georg-kodl.github.io/chata-3d/new_house_viewer/"><meta property="og:image" content="https://georg-kodl.github.io/chata-3d/new_house_viewer/preview.jpg"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#16211a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
@@ -29,6 +29,7 @@ button[aria-pressed=true]{background:var(--green);border-color:var(--ink)}
 #lift{position:fixed;right:22px;bottom:84px;display:none;gap:10px;flex-direction:column}#lift button{width:56px;height:56px;padding:0;border-radius:50%;font-size:22px;touch-action:none}
 .touch.fly #lift{display:flex}.sysopen #lift{display:none!important}
 #fold{display:none}#note{position:fixed;left:50%;top:74px;transform:translateX(-50%);background:var(--ink);color:#16211a;padding:10px 16px;border-radius:8px;z-index:8}
+#cov{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;width:min(560px,calc(100vw - 24px));background:rgba(22,33,26,.93);border:1px solid rgba(246,239,221,.28);border-radius:8px;padding:12px;display:grid;gap:10px;z-index:3}#cov div{display:flex;flex-wrap:wrap;gap:6px}#cov div button{flex:1 1 auto;padding:0 10px;font-size:14px}#cov p{margin:0;font-size:14px;color:var(--soft)}.covopen #stick,.covopen #lift{display:none!important}
 #sys{position:fixed;right:12px;top:68px;bottom:84px;width:min(340px,42vw);display:flex;flex-direction:column;gap:10px;background:rgba(22,33,26,.93);border:1px solid rgba(246,239,221,.28);border-radius:8px;padding:12px;overflow-y:auto;touch-action:pan-y}
 #tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#tabs button{padding:0 4px;font-size:14px}
 #sys p{margin:0;font-size:14px;color:var(--soft)}
@@ -49,7 +50,7 @@ button[aria-pressed=true]{background:var(--green);border-color:var(--ink)}
 <body>
 <div id="load"><h1>Cottage explorer</h1><p id="msg">Loading the house and the hillside</p><div id="bar"><i></i></div></div>
 <div id="top" class="hide">
-<button id="mode" aria-pressed="true">Walking</button><button id="trees" aria-pressed="true">Trees</button><button id="sb" aria-pressed="false">Pipes and power</button><button id="share" class="hide">Share</button>
+<button id="mode" aria-pressed="true">Walking</button><button id="trees" aria-pressed="true">Trees</button><button id="sb" aria-pressed="false">Pipes and power</button><button id="share" class="hide">Share</button><button id="cb" aria-pressed="false">Terrace cover</button>
 <button data-l="3" aria-pressed="true">Whole house</button><button data-l="2">No roof</button><button data-l="1">Ground floor</button><button data-l="0">Cellar</button>
 <button id="hb">Help</button></div>
 <div id="help" class="hide"></div>
@@ -57,6 +58,7 @@ button[aria-pressed=true]{background:var(--green);border-color:var(--ink)}
 <div id="lift"><button data-k="KeyE" aria-label="Fly up">▲</button><button data-k="KeyQ" aria-label="Fly down">▼</button></div>
 <div id="note" class="hide" role="status"></div>
 <div id="marks" class="hide"></div>
+<div id="cov" class="hide" role="group" aria-label="Roof terrace cover"><div></div><p></p></div>
 <div id="rooms" class="hide"></div>
 <aside id="sys" class="hide" aria-label="Pipes and power"><div id="tabs"></div><button id="fold" aria-expanded="true">Hide text, show the house</button><p id="intro"></p><div id="key"></div><ol id="steps"></ol><button id="solid" aria-pressed="true">See-through house</button><p>The lines show how the parts connect. The installer decides the exact routes.</p></aside>
 <script src="house_data_1.js"></script><script src="house_data_2.js"></script><script src="house_data_3.js"></script>
@@ -148,6 +150,40 @@ async function build(){
   renderer.shadowMap.needsUpdate=true}
 
 // ---- places: name, eye (x, y, z), look at (x, y, z), walking?
+// ---- roof terrace cover, shown as options. Plan metres as in the pipes view; the deck is at z 2.84
+const COV=[['Open','As designed. The waterproof layer under the deck has to keep the house dry on its own.'],
+ ['Glass roof','The west roof carries on as a flatter glass roof on wooden posts. Rain and snow run off past the terrace. About 2.3 m clear at the outer edge.'],
+ ['Summer shade','The same glass roof with cloth strips below it. Pull them back when you want the sun or the stars.'],
+ ['Winter glass','The same roof with sliding glass on three sides. Pleasant in spring and autumn, but not heated.']];
+let cover=0,covG=null,brolly=null;const GX0=5.95,GX1=-.25,gz=x=>5.76-(GX0-x)*.09;
+function coverBuild(){
+  const wood=new THREE.MeshStandardMaterial({color:0x7a4a28,roughness:.75}),glass=new THREE.MeshStandardMaterial({color:0xcfe6e4,roughness:.08,transparent:true,opacity:.2,depthWrite:false,side:THREE.DoubleSide}),cloth=new THREE.MeshStandardMaterial({color:0xefe3c6,roughness:.95,side:THREE.DoubleSide}),metal=new THREE.MeshStandardMaterial({color:0x4a4038,roughness:.5});
+  const roof=new THREE.Group,shade=new THREE.Group,side=new THREE.Group,add=(g,m,geo,sh=true)=>{const o=new THREE.Mesh(geo,m);o.castShadow=sh;o.receiveShadow=true;o.userData.n='';g.add(o);return o};
+  const bx=(g,m,x0,y0,z0,x1,y1,z1,sh)=>{const o=add(g,m,new THREE.BoxGeometry(x1-x0,z1-z0,y1-y0),sh);o.position.copy(P3((x0+x1)/2,(y0+y1)/2,(z0+z1)/2));return o};
+  // piece that follows the slope from x0 to x1, d below the glass
+  const slope=(g,m,x0,x1,y,w,t,d,sh)=>{const L=Math.hypot(x1-x0,gz(x1)-gz(x0)),o=add(g,m,new THREE.BoxGeometry(L,t,w),sh);o.position.copy(P3((x0+x1)/2,y,(gz(x0)+gz(x1))/2-d-t/2));o.rotation.z=Math.atan(.09);return o};
+  for(const y of[.14,2.45,4.75,6.86])bx(roof,wood,.08,y-.07,2.84,.22,y+.07,gz(.15)-.3);
+  bx(roof,wood,.07,-.2,gz(.15)-.31,.23,7.2,gz(.15)-.13);
+  for(let i=0;i<9;i++)slope(roof,wood,GX1+.05,i===0||i===8?5.3:GX0,-.15+i*.9125,.07,.13,.01);
+  slope(roof,glass,GX1,GX0,3.5,7.44,.02,-.015,false);for(let i=0;i<9;i++)slope(roof,metal,GX1,GX0,-.15+i*.9125,.05,.012,-.03,false);
+  bx(roof,metal,GX1-.13,-.25,gz(GX1)-.12,GX1,7.25,gz(GX1)-.03);
+  for(let i=0;i<8;i++){const y=.306+i*.9125,p=[],id=[],n=40;for(let k=0;k<=n;k++){const x=.35+(4.85-.35)*k/n,z=gz(x)-.2-.09*Math.abs(Math.sin(k/n*Math.PI*5));for(const s of[-.4,.4]){const v=P3(x,y+s,z);p.push(v.x,v.y,v.z)}if(k<n){const a=k*2;id.push(a,a+1,a+2,a+1,a+3,a+2)}}
+    const q=new THREE.BufferGeometry;q.setAttribute('position',new THREE.Float32BufferAttribute(p,3));q.setIndex(id);q.computeVertexNormals();add(shade,cloth,q)}
+  // glass walls inside the railing: west, north (valley) and south
+  const pane=(x0,y0,x1,y1,zt0,zt1)=>{const a=P3(x0,y0,2.88),b=P3(x1,y1,2.88),c=P3(x1,y1,zt1),d=P3(x0,y0,zt0),q=new THREE.BufferGeometry;q.setAttribute('position',new THREE.Float32BufferAttribute([a,b,c,a,c,d].flatMap(v=>[v.x,v.y,v.z]),3));q.computeVertexNormals();add(side,glass,q,false);
+    const m=.022;for(const [x,y,z] of[[x0,y0,zt0],[x1,y1,zt1]])bx(side,wood,x-m,y-m,2.86,x+m,y+m,z);bx(side,wood,Math.min(x0,x1)-m,Math.min(y0,y1)-m,2.86,Math.max(x0,x1)+m,Math.max(y0,y1)+m,2.93)};
+  for(let i=0;i<6;i++)pane(.3,.3+i*1.067,.3,.3+(i+1)*1.067,gz(.3)-.15,gz(.3)-.15);
+  for(const y of[.3,6.7])for(let i=0;i<5;i++){const a=.3+i*1.01,b=a+1.01,t=x=>Math.min(gz(x)-.15,5.2);pane(a,y,b,y,t(a),t(b))}
+  covG=[roof,shade,side];covG.forEach(g=>levels.roof.add(g));
+  // the parasol stands where the roof goes: take it out of the furniture so it can be hidden
+  brolly=new THREE.Group;for(const o of [...levels.top.children]){if(!o.isMesh)continue;const g=o.geometry,p=g.attributes.position.array,ix=g.index.array,keep=[],out=[];
+    for(let i=0;i<ix.length;i+=3){let ok=true;for(let k=0;k<3&&ok;k++){const j=ix[i+k]*3,r=Math.hypot(p[j]-2.95,p[j+2]+2.25),z=p[j+1];ok=(r<1.4&&z>4.8)||(r<.05&&z>2.84+.69)}(ok?out:keep).push(ix[i],ix[i+1],ix[i+2])}
+    if(out.length){const q=g.clone();q.setIndex(out);g.setIndex(keep);const n=new THREE.Mesh(q,o.userData.m||o.material);n.castShadow=n.receiveShadow=true;n.userData.n=o.userData.n;brolly.add(n)}}
+  levels.top.add(brolly)}
+function setCover(i){cover=i;if(!covG&&i)coverBuild();if(covG){covG[0].visible=i>0;covG[1].visible=i===2;covG[2].visible=i===3;brolly.visible=i===0}
+  document.querySelectorAll('#cov button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));$('#cov p').textContent=COV[i][1];renderer.shadowMap.needsUpdate=true}
+function covOpen(on){$('#cov').classList.toggle('hide',!on);$('#cb').setAttribute('aria-pressed',on);document.body.classList.toggle('covopen',on);if(!on)return;if(cur)sysOpen(null);$('#help').classList.add('hide');setCover(cover||1);
+  setWalk(false);level(3);const a=P3(-4.6,-5.6,7.4),d=P3(3.6,3.6,3.4).sub(a);if(cam.aspect<1)a.addScaledVector(d,-.45);eye.copy(a);bob=a.y;yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));document.querySelectorAll('#rooms button').forEach(b=>b.setAttribute('aria-pressed',false))}
 const PL=[['Overview',[-10,17.5,8],[4.6,3.4,.8],0],['Entrance',[6.1,-3,1.2],[6.4,.5,1.2],1],['Living room',[6.0,5.9,1.62],[9.4,3.4,1],1],['Kitchen',[3.2,2.7,1.62],[.6,4.6,1.1],1],['Dining',[6.3,3.6,1.62],[3.0,5.8,1],1],['Back terrace',[.4,8.2,1.62],[5,16,-1],1],['West steps',[-1.95,1.2,1.14],[-1.6,8,-2],1],['Top bedroom',[6.3,5.2,4.42],[8.6,3.2,3.7],1],['Roof terrace',[4.7,1.6,4.46],[1,9,3.4],1],['Workshop',[4.45,2.95,-1.18],[1.2,5.6,-1.8],1],['Tank and washing machine',[4.55,4.75,-1.18],[1.5,2.7,-2],1],['Battery',[3.55,5.0,-1.18],[5.4,6.1,-1.9],1],['Cellar bedroom',[7.2,3.15,-1.18],[9.6,5.8,-2],1],['Cellar bathroom',[5.2,1.85,-1.18],[1,1.4,-1.8],1],['Lower garden',[2.5,15,-3.1],[4.5,6,-.4],1]];
 let walk=true,yaw=0,pitch=0;const eye=new THREE.Vector3,vel=new THREE.Vector3,key={},joy={x:0,y:0};let ground=false;
 function go(i){const [n,e,t,w]=PL[i];setWalk(!!w);eye.set(e[0],e[2],-e[1]);const d=new THREE.Vector3(t[0],t[2],-t[1]).sub(eye);yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));vel.set(0,0,0);
@@ -191,8 +227,9 @@ const SYS={
    ['cold',[[3.0,6.6,-.3],[1.7,6.6,-.3],[1.7,6.6,.85]]],
    ['cold',[[5.13,6.68,-.6],[5.13,6.68,-1.9]]],['cold',[[4.4,6.68,-.6],[4.4,6.68,-1.9]]],['cold',[[3.0,6.7,-.9],[.55,6.7,-.9],[.55,5.75,-.9],[.55,5.75,-1.95]]],
    ['cold',[[5.13,6.68,-.45],[5.8,6.68,-.45],[5.8,6.68,2.7],[5.95,6.55,3.6]]],
-   ['rain',[[11.35,7.5,5.2],[11.35,-.7,5.1],[10.95,-.15,4.5],[10.95,-.15,-2.75],[6,-1.8,-3.7],[-1.8,-3.9,-4.6]]],['rain',[[4.85,7.5,5.2],[4.85,-.7,5.1],[5.9,-.13,4.5],[5.9,-.13,-2.9],[5.4,-1.95,-3.7]]],
-   ['rain',[[-2.0,-3.3,-4.7],[.2,-.4,-3.1],[.36,4.7,-2.95],[.36,4.7,-.7],[.36,5.6,-.7],[.36,5.6,.6]]],['rain',[[.36,4.7,-.7],[2.7,4.72,-.7],[2.7,4.62,-2.1]]],['rain',[[2.7,4.72,-.7],[3.35,4.75,-.7],[3.35,6.5,-.7],[3.35,6.5,-2.0]]],['rain',[[3.35,6.5,-.7],[5.65,6.55,-.7],[5.65,6.55,2.66],[7.6,6.5,2.66],[7.6,6.3,3.2]]],
+   ['rain',[[11.35,7.5,5.2],[11.35,-.7,5.1],[10.95,-.15,4.5],[10.95,-.15,-3.2],[9.6,-3.6,-4.4]]],['rain',[[4.85,7.5,5.2],[4.85,-.7,5.1],[5.9,-.13,4.5],[5.9,-.13,-3.1],[8.2,-3.6,-4.4]]],
+   ['rain',[[8.0,-4.2,-4.9],[1.6,-2.4,-4.5],[.2,-.4,-3.2],[.36,4.7,-2.95],[.36,4.7,-.7],[.36,5.6,-.7],[.36,5.6,.6]]],['rain',[[.36,4.7,-.7],[2.7,4.72,-.7],[2.7,4.62,-2.1]]],['rain',[[2.7,4.72,-.7],[3.35,4.75,-.7],[3.35,6.5,-.7],[3.35,6.5,-2.0]]],['rain',[[3.35,6.5,-.7],[5.65,6.55,-.7],[5.65,6.55,2.66],[7.6,6.5,2.66],[7.6,6.3,3.2]]],
+   ['rain',[[8.0,-4.9,-4.9],[1.2,-4.6,-4.9],[-2.2,-2.6,-4.0],[-2.2,-2.6,-2.2]]],
    ['tap',[[1.0,4.1,-.72],[1.0,4.1,-.3],[1.0,3.0,-.3],[.55,3.0,-.3],[.55,3.0,.9]]],['tap',[[1.0,4.1,-.3],[1.0,6.5,-.38],[1.52,6.5,-.38],[1.52,6.5,.85]]],
    ['tap',[[1.0,5.55,-.36],[.5,5.55,-.6],[.5,5.55,-1.95]]],['tap',[[1.0,6.5,-.38],[2.2,6.55,-.55],[2.2,6.55,-.75]]],['tap',[[2.2,6.55,-.55],[4.95,6.6,-.52],[4.95,6.6,-1.9]]],['tap',[[4.25,6.6,-.52],[4.25,6.6,-1.9]]],
    ['drain',[[.75,3.05,.8],[.75,3.35,-.15],[.44,3.75,-.2],[.44,4.8,-2.9],[2.6,4.8,-2.92]]],['drain',[[1.6,6.4,.75],[1.35,6.35,-.2],[1.35,4.85,-2.9]]],
@@ -200,7 +237,8 @@ const SYS={
    ['drain',[[2.6,4.8,-2.92],[6.3,4.75,-2.98],[6.3,0,-3.15],[6.3,-6.0,-4.9]]]],
   steps:[['Well',[-14.45,-.15,-2.0],'On the small mound 14 m west of the house, level with the back wall. An electric pump for every day, a hand pump on top for a long crisis. The pipe runs about 1 m deep so it does not freeze.',[-20.5,-6.5,2.4]],
    ['Pressure tank and filter',[.75,1.75,-2.35],'Under the workbench by the west wall, the side nearest the well. Keeps the pressure steady. Have the water tested before choosing the filter.',[3.7,2.9,-1.1]],
-   ['Rainwater tank',[-2.7,-3.8,-4.9],'About 5 m³ under the lower garden, filled from both gutters. When it runs dry, it is topped up from the well through an open gap, so the waters never mix.',[-7.4,-9.4,-.6]],
+   ['Rainwater tank',[8.95,-4.6,-4.75],'About 5 m³ under the back garden, north-east of the house. No trees there, and both gutters are close. For the garden, toilets and washing machine. When it runs dry, it is topped up from the well through an open gap, so the waters never mix.',[13.6,-10.2,-.4]],
+   ['Garden tap',[-2.2,-2.6,-2.35],'Rainwater for watering, by the foot of the garden steps. A frost-proof tap that empties itself.',[-6.6,-6.6,-.6]],
    ['Tank makes hot water',[.875,4.1,-1.2],'Cold water goes in at the bottom. Hot water leaves at the top for the taps.',[3.6,4.6,-1.2]],
    ['Washing machine',[2.58,4.1,-2.35],'Next to the tank, on the bathroom wall. Runs on rainwater, which is soft and needs less detergent.',[4.2,2.2,-1.1]],
    ['Cellar bathroom',[2.2,6.3,-1.6],'Tub, shower, toilet and two basins.',[5.1,5.1,-1.1]],
@@ -217,7 +255,7 @@ const SYS={
    ['ac',[[5.44,1.55,-.85],[5.44,1.55,-.3],[.6,1.4,-.3],[.6,1.4,.9]]],['ac',[[5.44,1.55,-.5],[5.3,4.3,-.5],[2.7,4.35,-.5],[2.7,4.5,-2.0]]],['ac',[[2.7,4.35,-.5],[1.35,4.2,-.5],[1.35,4.1,-1.8],[.9,4.1,-1.8]]],
    ['ac',[[5.44,1.55,-.3],[5.75,3.5,-.3],[6.9,4.6,-.25],[10.65,4.7,-.25],[10.65,5.9,-.25],[11.3,5.95,-.25]]],['back2',[[5.4,1.42,-.4],[5.4,.45,-.35],[.45,.45,-.35],[.45,1.6,-1.9],[-.2,1.7,-2.4],[-1.6,1.5,-3.1],[-6.5,.8,-3.2],[-12.5,-.1,-3.9],[-14.3,-.3,-3.9],[-14.3,-.3,-5.5]]],
    ['grid',[[5.3,9.0,-1.0],[5.3,6.8,-1.0],[5.5,6.7,-.25],[5.5,1.6,-.25],[5.5,1.6,-.85]]],
-   ['gen',[[8.65,-4.6,-4.05],[6.6,-1.5,-3.3],[5.7,-.1,-2.6],[5.7,-.1,-1.5],[5.47,.3,-1.5],[5.47,.75,-1.2]]]],
+   ['gen',[[3.9,-6.3,-4.45],[4.9,-2.2,-3.6],[5.7,-.1,-2.6],[5.7,-.1,-1.5],[5.47,.3,-1.5],[5.47,.75,-1.2]]]],
   steps:[['Solar tiles',[6.4,3.2,roofZ(6.4)],'Both roof slopes. 18 to 26 kWh a day in June, only about 2 in December.',[-1.5,1.5,8.6]],
    ['Inverter',[5.35,.92,-1.05],'The brain. Turns solar power into house power and decides where it goes. Needs a backup function and a generator input.',[3.3,2.1,-1.1]],
    ['Battery, 22 kWh',[5.3,1.15,-2.0],'About 3.7 days without sun in normal use, about 10 days for the most important things.',[3.3,2.3,-1.3]],
@@ -225,7 +263,7 @@ const SYS={
    ['Normal circuit',[.7,1.4,1.0],'Heat pump, hob, washing machine and other big users. Off in a power cut, so the battery lasts.',[3.4,2.6,1.7]],
    ['Spare sun heats the tank',[.95,4.1,-1.8],'When the battery is full, an electric element in the tank stores the rest as hot water.',[3.6,4.6,-1.2]],
    ['Grid',[5.3,7.6,-1.0],'Fills the gaps, above all in winter. The entry point here is assumed.',[7.6,10.2,1.8]],
-   ['Generator',[8.65,-4.75,-3.7],'Charges the battery through the inverter in a long power cut. Only outdoors, far from windows and doors: the exhaust can kill.',[11.5,-7.5,-1.0]]]}};
+   ['Generator',[3.9,-6.5,-4.2],'Charges the battery through the inverter in a long power cut. Only outdoors, far from windows and doors: the exhaust can kill.',[8.2,-10.6,-1.4]]]}};
 // back and forth pipe inside a rectangle of floor, about 30 cm apart (closer in reality)
 const snake=(x0,y0,x1,y1,z,d=.3)=>{const p=[],n=Math.round((y1-y0)/d);for(let i=0;i<=n;i++){const y=y0+(y1-y0)*i/n;p.push(...(i%2?[[x1,y,z],[x0,y,z]]:[[x0,y,z],[x1,y,z]]))}return['loop',p]};
 SYS.floors={t:'Warm floors',eye:[-2.6,12.6,2.6],at:[4.8,3.4,-1.3],intro:'Warm floors only where they help most: the cellar and both bathrooms. The water comes from the tank at about 30 to 40 °C, in its own closed pipes.',
@@ -264,8 +302,8 @@ SYS.smart={t:'Smart, safe',eye:[-3.6,13.8,5.0],at:[5.0,3.2,.5],intro:'Everything
 const BOX={floors:[[.45,3.69,-2.72,1.3,4.54,-.74],[5.3,4.1,-2.55,5.5,4.5,-1.95]],
  air:[[9.6,4.75,-2.75,10.35,5.45,-1.75],[8.33,3.95,0,9.63,4.6,1.45]],
  smart:[[5.38,1.7,-1.25,5.5,1.95,-1.05],[.36,2.37,-1.2,.5,2.53,-1.0],[7.9,1.8,-.42,8.1,2.0,-.32],[8.3,1.8,2.36,8.5,2.0,2.46],[8.0,1.4,5.2,8.2,1.6,5.3],[4.9,5.7,2.36,5.1,5.9,2.46],[1.35,4.5,-2.79,1.5,4.62,-2.74],[2.5,3.85,-2.79,2.65,3.97,-2.74],[4.7,6.0,-2.79,4.85,6.12,-2.74],[.7,3.0,.02,.85,3.12,.07],[1.5,6.0,.02,1.65,6.12,.07],[7.4,6.0,2.82,7.55,6.12,2.87],[5.33,1.6,2.82,5.4,3.6,4.9]],
- heat:[[11.25,5.6,-.75,11.62,6.6,0],[10.16,2.95,.05,10.4,3.65,.65],[10.16,2.5,2.85,10.4,3.2,3.45],[10.15,2.6,-.75,10.4,3.4,-.45],[8.33,3.95,0,9.63,4.6,1.45],[.45,3.69,-2.72,1.3,4.54,-.74],[1.15,4.4,-1.18,1.3,4.55,-.92]],water:[[.5,1.5,-2.78,1.0,2.0,-1.98],[-14.95,-.65,-2.45,-13.95,.35,-1.65],[-3.7,-4.7,-6.0,-1.8,-3.0,-4.3],[.45,3.69,-2.72,1.3,4.54,-.74],[2.28,3.99,-2.78,2.88,4.56,-1.93]],
- power:[[11.25,5.6,-.75,11.62,6.6,0],[-14.95,-.65,-2.45,-13.95,.35,-1.65],[5.3,.7,-1.3,5.49,1.14,-.82],[5.21,.5,-2.8,5.49,1.11,-1.57],[5.21,1.15,-2.8,5.49,1.76,-1.57],[5.38,1.32,-1.35,5.49,1.62,-.85],[.45,3.69,-2.72,1.3,4.54,-.74],[8.3,-5.0,-4.28,9.0,-4.5,-3.75]]};
+ heat:[[11.25,5.6,-.75,11.62,6.6,0],[10.16,2.95,.05,10.4,3.65,.65],[10.16,2.5,2.85,10.4,3.2,3.45],[10.15,2.6,-.75,10.4,3.4,-.45],[8.33,3.95,0,9.63,4.6,1.45],[.45,3.69,-2.72,1.3,4.54,-.74],[1.15,4.4,-1.18,1.3,4.55,-.92]],water:[[.5,1.5,-2.78,1.0,2.0,-1.98],[-14.95,-.65,-2.45,-13.95,.35,-1.65],[7.8,-5.7,-5.35,10.1,-3.5,-4.25],[-2.3,-2.7,-3.6,-2.1,-2.5,-2.3],[.45,3.69,-2.72,1.3,4.54,-.74],[2.28,3.99,-2.78,2.88,4.56,-1.93]],
+ power:[[11.25,5.6,-.75,11.62,6.6,0],[-14.95,-.65,-2.45,-13.95,.35,-1.65],[5.3,.7,-1.3,5.49,1.14,-.82],[5.21,.5,-2.8,5.49,1.11,-1.57],[5.21,1.15,-2.8,5.49,1.76,-1.57],[5.38,1.32,-1.35,5.49,1.62,-.85],[.45,3.69,-2.72,1.3,4.54,-.74],[3.55,-6.75,-4.68,4.25,-6.25,-4.15]]};
 const sysG={},marks=$('#marks'),P3=(x,y,z)=>new THREE.Vector3(x,z,y-7);let cur=null,ghost=true,flow=[];
 function sysBuild(k){if(sysG[k])return sysG[k];const g=new THREE.Group,s=SYS[k];g.userData.flow=[];
   for(const [c,pts] of s.lines){const path=new THREE.CurvePath,v=pts.map(p=>P3(...p)),A='fresh warm used out'.includes(c),r=c==='drain'?.045:A?.055:c==='loop'?.016:.026,q=v.map(p=>p.clone());
@@ -300,7 +338,8 @@ function view(e,t,wide){setWalk(false);level(3);const a=P3(...e),b=P3(...t);
   eye.copy(a);bob=eye.y;const d=b.sub(a);yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));document.querySelectorAll('#rooms button').forEach(b=>b.setAttribute('aria-pressed',false))}
 function stepTo(i){const p=SYS[cur].steps[i];view(p[3],p[1]);document.querySelectorAll('#steps button,#marks button').forEach(b=>b.setAttribute('aria-current',+b.dataset.i===i));if(innerWidth<=700)$('#steps').children[i].scrollIntoView({block:'nearest'})}
 for(const k in SYS){const b=document.createElement('button');b.textContent=SYS[k].t;b.dataset.k=k;b.onclick=()=>sysOpen(k);$('#tabs').append(b)}
-$('#sb').onclick=()=>sysOpen(cur?null:'heat');
+COV.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c[0];b.onclick=()=>setCover(i);$('#cov div').append(b)});$('#cb').onclick=()=>covOpen($('#cov').classList.contains('hide'));
+$('#sb').onclick=()=>{covOpen(false);sysOpen(cur?null:'heat')};
 $('#solid').onclick=e=>{ghost=!ghost;e.currentTarget.setAttribute('aria-pressed',ghost);sysOpen(cur,false)};
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches,mx=new THREE.Matrix4,pv=new THREE.Vector3;
 function sysFrame(t){if(!cur)return;const tm=still?0:t/1000*.55;
@@ -357,8 +396,8 @@ function frame(t){const dt=Math.min(.1,(t-last)/1000);last=t;const n=Math.max(1,
   // slower computers: step the picture quality down until it runs smoothly
   if(dt<.1||slow>0){slow=slow*.95+dt*.05;if(++fc>40&&slow>.04&&qual<3){qual++;fc=0;slow=.02;renderer.setPixelRatio(Math.max(.6,renderer.getPixelRatio()*.72));size();treeGroup.children.forEach(o=>{const g=o.geometry;g.setDrawRange(0,Math.floor(g.drawRange.count*.72));o.material.size*=1.17})}}
   if(!window.STILL)requestAnimationFrame(frame)}
-build().then(()=>{if(touch)document.body.classList.add('touch');go(Math.max(0,PL.findIndex(p=>p[0].toLowerCase().replace(/ /g,'-')===location.hash.slice(1))));if(SYS[location.hash.slice(1)])sysOpen(location.hash.slice(1));['#top','#rooms','#help','#stick'].forEach(q=>$(q).classList.remove('hide'));if(touch||innerWidth<700)setTimeout(()=>$('#help').classList.add('hide'),7000);
-  $('#load').remove();window.V={info:()=>`yaw ${yaw.toFixed(2)} fov ${cam.fov.toFixed(0)} ${walk?"walk":"fly"}`,frame,sysOpen,stepTo,SYS,go,PL,eye,key,step,level,setWalk,get ground(){return ground},set yaw(v){yaw=v}};if(!window.STILL)requestAnimationFrame(frame)}).catch(e=>{$('#msg').textContent='The viewer could not start: '+e.message+'. It needs an internet connection and a browser with WebGL 2.'});
+build().then(()=>{if(touch)document.body.classList.add('touch');go(Math.max(0,PL.findIndex(p=>p[0].toLowerCase().replace(/ /g,'-')===location.hash.slice(1))));if(SYS[location.hash.slice(1)])sysOpen(location.hash.slice(1));if(location.hash==='#terrace-cover')covOpen(true);['#top','#rooms','#help','#stick'].forEach(q=>$(q).classList.remove('hide'));if(touch||innerWidth<700)setTimeout(()=>$('#help').classList.add('hide'),7000);
+  $('#load').remove();window.V={info:()=>`yaw ${yaw.toFixed(2)} fov ${cam.fov.toFixed(0)} ${walk?"walk":"fly"}`,frame,covOpen,setCover,sysOpen,stepTo,SYS,go,PL,eye,key,step,level,setWalk,get ground(){return ground},set yaw(v){yaw=v}};if(!window.STILL)requestAnimationFrame(frame)}).catch(e=>{$('#msg').textContent='The viewer could not start: '+e.message+'. It needs an internet connection and a browser with WebGL 2.'});
 </script>
 </body>
 </html>
