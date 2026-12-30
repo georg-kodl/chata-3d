@@ -5,6 +5,8 @@
 <title>Cottage explorer: new house</title>
 <meta name="claude:search" content="Walkable 3D viewer of a new log house (roubenka) standing on a drone-surveyed hillside with its real trees. Walk or fly around, jump to rooms, take off the roof or upper floors, hide the trees, and see the heating, warm floors, water, fresh air, solar electricity and smart safety devices drawn through a see-through house. Works like a first-person game, with mouse and keyboard or touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta property="og:title" content="Our new house in 3D"><meta property="og:description" content="Walk through the house and garden. Works on phone and computer."><meta property="og:type" content="website"><meta property="og:url" content="https://georg-kodl.github.io/chata-3d/new_house_viewer/"><meta property="og:image" content="https://georg-kodl.github.io/chata-3d/new_house_viewer/preview.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#16211a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{color-scheme:dark;--bg:#16211a;--ink:#f6efdd;--soft:#cfd3bd;--green:#2f6a45;--red:#b8402c}
 *{box-sizing:border-box}
@@ -24,6 +26,9 @@ button[aria-pressed=true]{background:var(--green);border-color:var(--ink)}
 #stick{position:fixed;left:22px;bottom:84px;width:120px;height:120px;border-radius:50%;background:rgba(22,33,26,.45);border:2px solid rgba(246,239,221,.4);display:none}
 #stick i{position:absolute;left:36px;top:36px;width:44px;height:44px;border-radius:50%;background:rgba(246,239,221,.8)}
 .touch #stick{display:block}
+#lift{position:fixed;right:22px;bottom:84px;display:none;gap:10px;flex-direction:column}#lift button{width:56px;height:56px;padding:0;border-radius:50%;font-size:22px;touch-action:none}
+.touch.fly #lift{display:flex}.sysopen #lift{display:none!important}
+#fold{display:none}#note{position:fixed;left:50%;top:74px;transform:translateX(-50%);background:var(--ink);color:#16211a;padding:10px 16px;border-radius:8px;z-index:8}
 #sys{position:fixed;right:12px;top:68px;bottom:84px;width:min(340px,42vw);display:flex;flex-direction:column;gap:10px;background:rgba(22,33,26,.93);border:1px solid rgba(246,239,221,.28);border-radius:8px;padding:12px;overflow-y:auto;touch-action:pan-y}
 #tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#tabs button{padding:0 4px;font-size:14px}
 #sys p{margin:0;font-size:14px;color:var(--soft)}
@@ -36,21 +41,24 @@ button[aria-pressed=true]{background:var(--green);border-color:var(--ink)}
 #marks{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 #marks button{position:absolute;left:0;top:0;min-height:0;padding:0;border:2px solid #16211a;width:30px;height:30px;pointer-events:auto;background:var(--ink);color:#16211a}
 #marks button[aria-current=true]{background:var(--red);color:#fff}
-@media(max-width:700px){#sys{left:12px;right:12px;width:auto;top:auto;bottom:76px;max-height:40vh}.sysopen #stick,.sysopen #help{display:none!important}}
+@media(max-width:700px){#sys{left:12px;right:12px;width:auto;top:auto;bottom:76px;max-height:40vh}.sysopen #stick,.sysopen #help{display:none!important}#fold{display:block}#sys{overscroll-behavior:contain}#sys.folded>:not(#tabs):not(#fold){display:none}#sys.folded{max-height:none}}
+@media(max-height:480px){#sys{top:60px;bottom:66px;width:min(320px,44vw);left:auto;right:12px;max-height:none}#rooms{padding-top:0}.sysopen #stick{display:none!important}}
 .hide{display:none!important}
 </style>
 </head>
 <body>
 <div id="load"><h1>Cottage explorer</h1><p id="msg">Loading the house and the hillside</p><div id="bar"><i></i></div></div>
 <div id="top" class="hide">
-<button id="mode" aria-pressed="true">Walking</button><button id="trees" aria-pressed="true">Trees</button><button id="sb" aria-pressed="false">Pipes and power</button>
+<button id="mode" aria-pressed="true">Walking</button><button id="trees" aria-pressed="true">Trees</button><button id="sb" aria-pressed="false">Pipes and power</button><button id="share" class="hide">Share</button>
 <button data-l="3" aria-pressed="true">Whole house</button><button data-l="2">No roof</button><button data-l="1">Ground floor</button><button data-l="0">Cellar</button>
 <button id="hb">Help</button></div>
 <div id="help" class="hide"></div>
 <div id="stick" class="hide"><i></i></div>
+<div id="lift"><button data-k="KeyE" aria-label="Fly up">▲</button><button data-k="KeyQ" aria-label="Fly down">▼</button></div>
+<div id="note" class="hide" role="status"></div>
 <div id="marks" class="hide"></div>
 <div id="rooms" class="hide"></div>
-<aside id="sys" class="hide" aria-label="Pipes and power"><div id="tabs"></div><p id="intro"></p><div id="key"></div><ol id="steps"></ol><button id="solid" aria-pressed="true">See-through house</button><p>The lines show how the parts connect. The installer decides the exact routes.</p></aside>
+<aside id="sys" class="hide" aria-label="Pipes and power"><div id="tabs"></div><button id="fold" aria-expanded="true">Hide text, show the house</button><p id="intro"></p><div id="key"></div><ol id="steps"></ol><button id="solid" aria-pressed="true">See-through house</button><p>The lines show how the parts connect. The installer decides the exact routes.</p></aside>
 <script src="house_data_1.js"></script><script src="house_data_2.js"></script><script src="house_data_3.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.8/build/index.module.js"}}</script>
 <script type="module">
@@ -61,7 +69,7 @@ const $=q=>document.querySelector(q),D=window.HOUSE_DATA||null,touch=matchMedia(
 const bar=v=>$('#bar i').style.width=Math.round(v*100)+'%';
 function b64buf(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer}
 async function getBin(size){
-  if(D)return b64buf(D.bin);
+  if(D){const b=b64buf(D.bin);D.bin=window.HB1=window.HB2=null;return b}   // free the text copy, phones have little memory
   // the model comes in five text parts, so it also loads for people who open a shared link
   const u=new Uint8Array(size),got=[0,0,0,0,0];
   const bufs=await Promise.all(got.map(async(_,i)=>{const r=await fetch(`house_${i+1}.json`);if(!r.ok)throw Error('model part '+(i+1)+' did not load');
@@ -144,12 +152,12 @@ const PL=[['Overview',[-10,17.5,8],[4.6,3.4,.8],0],['Entrance',[6.1,-3,1.2],[6.4
 let walk=true,yaw=0,pitch=0;const eye=new THREE.Vector3,vel=new THREE.Vector3,key={},joy={x:0,y:0};let ground=false;
 function go(i){const [n,e,t,w]=PL[i];setWalk(!!w);eye.set(e[0],e[2],-e[1]);const d=new THREE.Vector3(t[0],t[2],-t[1]).sub(eye);yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));vel.set(0,0,0);
   level(3);document.querySelectorAll('#rooms button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i))}
-function setWalk(w){walk=w;$('#mode').textContent=w?'Walking':'Flying';$('#mode').setAttribute('aria-pressed',w);vel.set(0,0,0)}
+function setWalk(w){walk=w;if(cam.fov!==(cam.aspect<1?80:66)){cam.fov=cam.aspect<1?80:66;cam.updateProjectionMatrix()}$('#mode').textContent=w?'Walking':'Flying';$('#mode').setAttribute('aria-pressed',w);document.body.classList.toggle('fly',!w);vel.set(0,0,0)}
 function level(l){['cellar','ground','top','roof'].forEach((k,i)=>levels[k].visible=i<=l);document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.l===l));renderer.shadowMap.needsUpdate=true}
 $('#mode').onclick=()=>setWalk(!walk);
 $('#trees').onclick=e=>{const v=e.currentTarget.getAttribute('aria-pressed')!=='true';treeGroup.visible=v;e.currentTarget.setAttribute('aria-pressed',v)};
 document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{const l=+b.dataset.l;level(l);if(l<3){setWalk(false);eye.set(5.3,[5.5,8.5,12][l],-(-3.5));yaw=0;pitch=-1.02}});
-$('#help').innerHTML=touch?'<b>Left circle</b> move<br><b>Drag</b> look around<br><b>Walking / Flying</b> switches mode<br>Buttons below jump to a room':'<b>W A S D</b> move, <b>drag</b> or click and move the mouse to look<br><b>Shift</b> faster, <b>Space</b> jump<br><b>F</b> walk or fly, in flight <b>↑ ↓</b> height<br><b>R</b> overview, <b>Esc</b> frees the mouse';
+$('#help').innerHTML=touch?'<b>Left circle</b> move<br><b>One finger</b> look around<br><b>Two fingers</b> pinch to zoom, in flight also slide<br><b>Walking / Flying</b> switches mode<br>Buttons below jump to a room':'<b>W A S D</b> move, <b>drag</b> or click and move the mouse to look<br><b>Shift</b> faster, <b>Space</b> jump<br><b>F</b> walk or fly, in flight <b>↑ ↓</b> height<br><b>R</b> overview, <b>Esc</b> frees the mouse';
 $('#hb').onclick=()=>$('#help').classList.toggle('hide');
 PL.forEach((p,i)=>{const b=document.createElement('button');b.textContent=p[0];b.onclick=()=>{go(i);cv.focus()};$('#rooms').append(b)});
 
@@ -175,9 +183,9 @@ const SYS={
    ['Pipes under the cellar ceiling',[4.9,4.5,-.5],'About 10 m, insulated, in a wooden casing. Red goes to the tank, blue comes back.',[4.6,6.2,-1.1]],
    ['Pump',[1.22,4.45,-1.0],'Hot water rises, but the tank is below the fire. So a pump pushes it down. It runs on the battery circuit.',[3.6,4.9,-1.0]],
    ['500 litre tank',[.875,4.1,-1.8],'Stores about 29 kWh. Heated by the fire and spare solar, with an electric element as backup. Makes the hot water and feeds the warm floors.',[3.6,4.6,-1.2]],
-   ['Emergency cooling',[9.95,4.6,.4],'Only for emergencies. If the pump fails while the fire burns, the water could boil. A valve then opens by itself, cold well water cools the heat exchanger and runs to the drain. The well pump must be on the battery circuit.',[6.6,5.6,1.7]]]},
- water:{t:'Water',eye:[-12.5,15.5,6.4],at:[-.6,3.0,-1.0],intro:'The well supplies drinking water and taps. Rainwater does toilets, washing machine and garden. The two never share a pipe.',
-  lines:[['cold',[[-10,3.5,-2.6],[-10,3.5,-2.0],[-3.2,2.2,-2.9],[-.2,1.9,-2.0],[.55,1.75,-2.0]]],['cold',[[.75,2.0,-2.0],[.42,2.45,-1.7],[.42,2.45,-.45],[.42,4.72,-.45],[.62,4.75,-2.55],[.8,4.3,-2.55]]],
+   ['Emergency cooling',[9.95,4.6,.4],'Only for emergencies. If the pump fails while the fire burns, the water could boil. A valve then opens by itself, cold water cools the heat exchanger and runs to the drain. Mains water is best, because it has pressure without power. With well water, the pump must be on the battery circuit.',[6.6,5.6,1.7]]]},
+ water:{t:'Water',eye:[-13.5,19.5,8.2],at:[-3.4,4.4,-1.6],intro:'The well supplies drinking water and taps. Rainwater does toilets, washing machine and garden. The two never share a pipe.',
+  lines:[['cold',[[-14.45,-.15,-5.5],[-14.45,-.15,-3.9],[-12.5,.1,-3.9],[-6.5,1.0,-3.2],[-1.6,1.7,-3.1],[-.25,1.85,-2.4],[.55,1.75,-2.0]]],['cold',[[.75,2.0,-2.0],[.42,2.45,-1.7],[.42,2.45,-.45],[.42,4.72,-.45],[.62,4.75,-2.55],[.8,4.3,-2.55]]],
    ['cold',[[.42,4.72,-.45],[3.0,4.75,-.45],[3.0,6.68,-.6],[5.13,6.68,-.6]]],['cold',[[3.0,6.68,-.6],[3.0,6.6,-.3]]],
    ['cold',[[.62,4.75,-.45],[.47,4.75,-.2],[.47,3.12,-.2],[.47,3.12,.9]]],
    ['cold',[[3.0,6.6,-.3],[1.7,6.6,-.3],[1.7,6.6,.85]]],
@@ -190,7 +198,7 @@ const SYS={
    ['drain',[[.75,3.05,.8],[.75,3.35,-.15],[.44,3.75,-.2],[.44,4.8,-2.9],[2.6,4.8,-2.92]]],['drain',[[1.6,6.4,.75],[1.35,6.35,-.2],[1.35,4.85,-2.9]]],
    ['drain',[[4.7,6.3,-2.1],[4.7,5.6,-2.88],[4.7,4.8,-2.95]]],['drain',[[2.6,4.55,-2.25],[2.6,4.8,-2.9]]],['drain',[[.9,5.6,-2.7],[.9,4.85,-2.9]]],['drain',[[7.6,6.2,2.9],[7.0,6.6,2.65],[5.45,6.6,2.65],[5.45,6.55,-2.88],[4.7,5.6,-2.88]]],
    ['drain',[[2.6,4.8,-2.92],[6.3,4.75,-2.98],[6.3,0,-3.15],[6.3,-6.0,-4.9]]]],
-  steps:[['Well',[-10,3.5,-.35],'About 10 m west of the house. An electric pump for every day, a hand pump on top for a long crisis. The pipe runs deep enough not to freeze.',[-14.5,10.0,3.2]],
+  steps:[['Well',[-14.45,-.15,-2.0],'On the small mound 14 m west of the house, level with the back wall. An electric pump for every day, a hand pump on top for a long crisis. The pipe runs about 1 m deep so it does not freeze.',[-20.5,-6.5,2.4]],
    ['Pressure tank and filter',[.75,1.75,-2.35],'Under the workbench by the west wall, the side nearest the well. Keeps the pressure steady. Have the water tested before choosing the filter.',[3.7,2.9,-1.1]],
    ['Rainwater tank',[-2.7,-3.8,-4.9],'About 5 m³ under the lower garden, filled from both gutters. When it runs dry, it is topped up from the well through an open gap, so the waters never mix.',[-7.4,-9.4,-.6]],
    ['Tank makes hot water',[.875,4.1,-1.2],'Cold water goes in at the bottom. Hot water leaves at the top for the taps.',[3.6,4.6,-1.2]],
@@ -199,7 +207,7 @@ const SYS={
    ['Kitchen',[.6,3.05,1.0],'The sink is almost above the tank, so hot water arrives quickly.',[3.2,3.4,1.7]],
    ['Bathroom on the ground floor',[1.6,6.4,.95],'Right above the cellar bathroom, so the pipes stay short.',[3.4,4.4,2.1]],
    ['Toilet on the top floor',[7.6,6.2,3.4],'The furthest point. Toilet on rainwater, basin with cold well water only, as drawn.',[5.2,4.4,4.9]],
-   ['Drain',[6.3,-2.2,-3.8],'Leaves on the east half, about 16 m from the well. Waste pipes and tanks must stay at least 12 m from a well, or 30 m where the ground lets water through easily.',[11.5,-8.5,-.6]]]},
+   ['Drain',[6.3,-2.2,-3.8],'Leaves on the east half, about 21 m from the well. Waste pipes and tanks must stay at least 12 m from a well, or 30 m where the ground lets water through easily.',[11.5,-8.5,-.6]]]},
  power:{t:'Electricity',eye:[-2.8,20,5.4],at:[5.6,3.6,.2],intro:'The roof tiles make power. The inverter sends it to the house first, then to the battery, then to the tank as heat.',
   lines:[['sun',[[11.0,6.8,roofZ(11)],[11.0,-.3,roofZ(11)],[9.6,-.3,roofZ(9.6)],[9.6,6.8,roofZ(9.6)],[8.4,6.8,roofZ(8.4)],[8.4,-.3,roofZ(8.4)],[8.1,-.3,roofZ(8.1)],[5.6,-.3,roofZ(5.6)]]],
    ['sun',[[7.8,6.8,roofZ(7.8)],[7.8,.3,roofZ(7.8)],[6.5,.3,roofZ(6.5)],[6.5,6.8,roofZ(6.5)],[5.2,6.8,roofZ(5.2)],[5.2,-.3,roofZ(5.2)],[5.6,-.3,roofZ(5.6)],[5.6,.22,roofZ(5.6)],[5.6,.22,-.35],[5.45,.92,-.35],[5.45,.92,-.85]]],
@@ -207,7 +215,7 @@ const SYS={
    ['back2',[[5.4,1.14,-1.1],[5.4,1.42,-1.1],[5.4,1.42,-.4],[5.4,4.38,-.4],[1.3,4.38,-.4],[1.24,4.45,-.95]]],['back2',[[5.4,4.38,-.4],[5.4,4.38,-.2],[.7,4.55,-.2],[.7,4.55,1.2]]],
    ['back2',[[5.4,3.4,-.4],[5.62,3.4,-.1],[5.62,3.4,2.45],[3.3,3.4,2.45],[3.3,3.4,2.2]]],['back2',[[5.62,3.4,2.45],[8.2,2.4,2.45],[8.2,2.4,2.2]]],['back2',[[5.62,3.4,2.45],[5.62,3.4,5.0],[8.1,2.4,5.3],[8.1,2.4,4.9]]],['back2',[[5.4,1.42,-.6],[5.45,1.81,-.6],[5.45,1.81,-1.1]]],
    ['ac',[[5.44,1.55,-.85],[5.44,1.55,-.3],[.6,1.4,-.3],[.6,1.4,.9]]],['ac',[[5.44,1.55,-.5],[5.3,4.3,-.5],[2.7,4.35,-.5],[2.7,4.5,-2.0]]],['ac',[[2.7,4.35,-.5],[1.35,4.2,-.5],[1.35,4.1,-1.8],[.9,4.1,-1.8]]],
-   ['ac',[[5.44,1.55,-.3],[5.75,3.5,-.3],[6.9,4.6,-.25],[10.65,4.7,-.25],[10.65,5.9,-.25],[11.3,5.95,-.25]]],['back2',[[5.4,1.42,-.4],[5.4,.45,-.35],[.45,.45,-.35],[.45,1.6,-1.9],[-.2,1.7,-2.0],[-3.2,2.0,-2.9],[-10,3.3,-2.0],[-10,3.3,-2.6]]],
+   ['ac',[[5.44,1.55,-.3],[5.75,3.5,-.3],[6.9,4.6,-.25],[10.65,4.7,-.25],[10.65,5.9,-.25],[11.3,5.95,-.25]]],['back2',[[5.4,1.42,-.4],[5.4,.45,-.35],[.45,.45,-.35],[.45,1.6,-1.9],[-.2,1.7,-2.4],[-1.6,1.5,-3.1],[-6.5,.8,-3.2],[-12.5,-.1,-3.9],[-14.3,-.3,-3.9],[-14.3,-.3,-5.5]]],
    ['grid',[[5.3,9.0,-1.0],[5.3,6.8,-1.0],[5.5,6.7,-.25],[5.5,1.6,-.25],[5.5,1.6,-.85]]],
    ['gen',[[8.65,-4.6,-4.05],[6.6,-1.5,-3.3],[5.7,-.1,-2.6],[5.7,-.1,-1.5],[5.47,.3,-1.5],[5.47,.75,-1.2]]]],
   steps:[['Solar tiles',[6.4,3.2,roofZ(6.4)],'Both roof slopes. 18 to 26 kWh a day in June, only about 2 in December.',[-1.5,1.5,8.6]],
@@ -256,8 +264,8 @@ SYS.smart={t:'Smart, safe',eye:[-3.6,13.8,5.0],at:[5.0,3.2,.5],intro:'Everything
 const BOX={floors:[[.45,3.69,-2.72,1.3,4.54,-.74],[5.3,4.1,-2.55,5.5,4.5,-1.95]],
  air:[[9.6,4.75,-2.75,10.35,5.45,-1.75],[8.33,3.95,0,9.63,4.6,1.45]],
  smart:[[5.38,1.7,-1.25,5.5,1.95,-1.05],[.36,2.37,-1.2,.5,2.53,-1.0],[7.9,1.8,-.42,8.1,2.0,-.32],[8.3,1.8,2.36,8.5,2.0,2.46],[8.0,1.4,5.2,8.2,1.6,5.3],[4.9,5.7,2.36,5.1,5.9,2.46],[1.35,4.5,-2.79,1.5,4.62,-2.74],[2.5,3.85,-2.79,2.65,3.97,-2.74],[4.7,6.0,-2.79,4.85,6.12,-2.74],[.7,3.0,.02,.85,3.12,.07],[1.5,6.0,.02,1.65,6.12,.07],[7.4,6.0,2.82,7.55,6.12,2.87],[5.33,1.6,2.82,5.4,3.6,4.9]],
- heat:[[11.25,5.6,-.75,11.62,6.6,0],[10.16,2.95,.05,10.4,3.65,.65],[10.16,2.5,2.85,10.4,3.2,3.45],[10.15,2.6,-.75,10.4,3.4,-.45],[8.33,3.95,0,9.63,4.6,1.45],[.45,3.69,-2.72,1.3,4.54,-.74],[1.15,4.4,-1.18,1.3,4.55,-.92]],water:[[.5,1.5,-2.78,1.0,2.0,-1.98],[-10.45,3.05,-.75,-9.55,3.95,-.05],[-3.7,-4.7,-6.0,-1.8,-3.0,-4.3],[.45,3.69,-2.72,1.3,4.54,-.74],[2.28,3.99,-2.78,2.88,4.56,-1.93]],
- power:[[11.25,5.6,-.75,11.62,6.6,0],[-10.45,3.05,-.75,-9.55,3.95,-.05],[5.3,.7,-1.3,5.49,1.14,-.82],[5.21,.5,-2.8,5.49,1.11,-1.57],[5.21,1.15,-2.8,5.49,1.76,-1.57],[5.38,1.32,-1.35,5.49,1.62,-.85],[.45,3.69,-2.72,1.3,4.54,-.74],[8.3,-5.0,-4.28,9.0,-4.5,-3.75]]};
+ heat:[[11.25,5.6,-.75,11.62,6.6,0],[10.16,2.95,.05,10.4,3.65,.65],[10.16,2.5,2.85,10.4,3.2,3.45],[10.15,2.6,-.75,10.4,3.4,-.45],[8.33,3.95,0,9.63,4.6,1.45],[.45,3.69,-2.72,1.3,4.54,-.74],[1.15,4.4,-1.18,1.3,4.55,-.92]],water:[[.5,1.5,-2.78,1.0,2.0,-1.98],[-14.95,-.65,-2.45,-13.95,.35,-1.65],[-3.7,-4.7,-6.0,-1.8,-3.0,-4.3],[.45,3.69,-2.72,1.3,4.54,-.74],[2.28,3.99,-2.78,2.88,4.56,-1.93]],
+ power:[[11.25,5.6,-.75,11.62,6.6,0],[-14.95,-.65,-2.45,-13.95,.35,-1.65],[5.3,.7,-1.3,5.49,1.14,-.82],[5.21,.5,-2.8,5.49,1.11,-1.57],[5.21,1.15,-2.8,5.49,1.76,-1.57],[5.38,1.32,-1.35,5.49,1.62,-.85],[.45,3.69,-2.72,1.3,4.54,-.74],[8.3,-5.0,-4.28,9.0,-4.5,-3.75]]};
 const sysG={},marks=$('#marks'),P3=(x,y,z)=>new THREE.Vector3(x,z,y-7);let cur=null,ghost=true,flow=[];
 function sysBuild(k){if(sysG[k])return sysG[k];const g=new THREE.Group,s=SYS[k];g.userData.flow=[];
   for(const [c,pts] of s.lines){const path=new THREE.CurvePath,v=pts.map(p=>P3(...p)),A='fresh warm used out'.includes(c),r=c==='drain'?.045:A?.055:c==='loop'?.016:.026,q=v.map(p=>p.clone());
@@ -299,12 +307,30 @@ function sysFrame(t){if(!cur)return;const tm=still?0:t/1000*.55;
   for(const f of sysG[cur].userData.flow){for(let i=0;i<f.n;i++){f.path.getPoint(((i*f.len/f.n+tm)%f.len)/f.len,pv);f.b.setMatrixAt(i,mx.makeTranslation(pv.x,pv.y,pv.z))}f.b.instanceMatrix.needsUpdate=true}
   cam.updateMatrixWorld();[...marks.children].forEach((m,i)=>{pv.copy(P3(...SYS[cur].steps[i][1])).project(cam);const ok=pv.z<1&&Math.abs(pv.x)<1.05&&Math.abs(pv.y)<1.05;m.style.visibility=ok?'':'hidden';m.style.transform=`translate(${((pv.x+1)/2*innerWidth-15).toFixed(1)}px,${((1-pv.y)/2*innerHeight-15).toFixed(1)}px)`})}
 
+document.querySelectorAll('#lift button').forEach(b=>{const k=b.dataset.k,off=()=>key[k]=0;b.addEventListener('pointerdown',e=>{key[k]=1;b.setPointerCapture(e.pointerId)});b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('contextmenu',e=>e.preventDefault())});
+$('#fold').onclick=e=>{const f=$('#sys').classList.toggle('folded');e.currentTarget.setAttribute('aria-expanded',!f);e.currentTarget.textContent=f?'Show text':'Hide text, show the house'};
+// share the place or system that is open now; only on the public web page, the Claude version has its own Share button
+const slug=()=>cur||(PL.find((p,i)=>$('#rooms').children[i].getAttribute('aria-pressed')==='true')||[''])[0].toLowerCase().replace(/ /g,'-');
+if(/github\.io$/.test(location.hostname))$('#share').classList.remove('hide');
+$('#share').onclick=async()=>{const k=slug(),url=location.origin+location.pathname+(k?'#'+k:'');const say=t=>{const n=$('#note');n.textContent=t;n.classList.remove('hide');setTimeout(()=>n.classList.add('hide'),2600)};
+  if(touch&&navigator.share){try{await navigator.share({title:'Our new house in 3D',url});return}catch(e){if(e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(url);say('Link copied')}catch{say(url)}};
+const openHash=()=>{const k=location.hash.slice(1);if(SYS[k])return sysOpen(k);const i=PL.findIndex(p=>p[0].toLowerCase().replace(/ /g,'-')===k);if(i>=0){if(cur)sysOpen(null);go(i)}};
+addEventListener('hashchange',openHash);
+
 addEventListener('keydown',e=>{key[e.code]=1;if(e.code==='KeyF')setWalk(!walk);if(e.code==='KeyR')go(0);if(['Space','ArrowUp','ArrowDown'].includes(e.code)&&e.target===cv)e.preventDefault()});
 addEventListener('keyup',e=>key[e.code]=0);addEventListener('blur',()=>{for(const k in key)key[k]=0});
 const look=(dx,dy,k)=>{yaw-=dx*k;pitch=Math.max(-1.5,Math.min(1.5,pitch-dy*k))};
 let drag=null,moved=0;
-cv.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};moved=0;try{cv.setPointerCapture(e.pointerId)}catch{}cv.focus()});
-cv.addEventListener('pointermove',e=>{if(document.pointerLockElement===cv){look(e.movementX,e.movementY,.0022);return}if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;look(-dx*(touch?1:1),-dy,touch?.005:.004)});
+const fingers=new Map;let pinch=null;
+const pinchState=()=>{const [a,b]=[...fingers.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y)||1,x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
+function pinchMove(){const n=pinchState(),o=pinch;pinch=n;
+  if(walk){cam.fov=Math.max(28,Math.min((cam.aspect<1?80:66),cam.fov*o.d/n.d));cam.updateProjectionMatrix();return}
+  const f=new THREE.Vector3(-(n.x-o.x)*.03,(n.y-o.y)*.03,-(n.d-o.d)*.05).applyEuler(new THREE.Euler(pitch,yaw,0,'YXZ'));eye.add(f)}
+cv.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fingers.size===2){drag=null;pinch=pinchState();try{cv.setPointerCapture(e.pointerId)}catch{}return}if(fingers.size>2)return}
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY};moved=0;try{cv.setPointerCapture(e.pointerId)}catch{}cv.focus()});
+cv.addEventListener('pointermove',e=>{if(document.pointerLockElement===cv){look(e.movementX,e.movementY,.0022);return}if(fingers.has(e.pointerId)){fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&fingers.size===2){pinchMove();return}}if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;look(-dx*(touch?1:1),-dy,touch?.005:.004)});
+for(const n of['pointerup','pointercancel'])cv.addEventListener(n,e=>{fingers.delete(e.pointerId);if(fingers.size<2)pinch=null});
 cv.addEventListener('pointerup',e=>{if(drag&&moved<4&&e.pointerType==='mouse'&&!document.pointerLockElement){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch{}}drag=null});
 cv.addEventListener('wheel',e=>{if(!walk){const f=new THREE.Vector3(0,0,-1).applyEuler(new THREE.Euler(pitch,yaw,0,'YXZ'));eye.addScaledVector(f,-e.deltaY*.01)}},{passive:true});
 {const st=$('#stick'),k=st.firstElementChild;const mv=e=>{const r=st.getBoundingClientRect();let x=(e.clientX-r.left-60)/46,y=(e.clientY-r.top-60)/46;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}joy.x=x;joy.y=y;k.style.transform=`translate(${x*36}px,${y*36}px)`};
@@ -332,7 +358,7 @@ function frame(t){const dt=Math.min(.1,(t-last)/1000);last=t;const n=Math.max(1,
   if(dt<.1||slow>0){slow=slow*.95+dt*.05;if(++fc>40&&slow>.04&&qual<3){qual++;fc=0;slow=.02;renderer.setPixelRatio(Math.max(.6,renderer.getPixelRatio()*.72));size();treeGroup.children.forEach(o=>{const g=o.geometry;g.setDrawRange(0,Math.floor(g.drawRange.count*.72));o.material.size*=1.17})}}
   if(!window.STILL)requestAnimationFrame(frame)}
 build().then(()=>{if(touch)document.body.classList.add('touch');go(Math.max(0,PL.findIndex(p=>p[0].toLowerCase().replace(/ /g,'-')===location.hash.slice(1))));if(SYS[location.hash.slice(1)])sysOpen(location.hash.slice(1));['#top','#rooms','#help','#stick'].forEach(q=>$(q).classList.remove('hide'));if(touch||innerWidth<700)setTimeout(()=>$('#help').classList.add('hide'),7000);
-  $('#load').remove();window.V={frame,sysOpen,stepTo,SYS,go,PL,eye,key,step,level,setWalk,get ground(){return ground},set yaw(v){yaw=v}};if(!window.STILL)requestAnimationFrame(frame)}).catch(e=>{$('#msg').textContent='The viewer could not start: '+e.message+'. It needs an internet connection and a browser with WebGL 2.'});
+  $('#load').remove();window.V={info:()=>`yaw ${yaw.toFixed(2)} fov ${cam.fov.toFixed(0)} ${walk?"walk":"fly"}`,frame,sysOpen,stepTo,SYS,go,PL,eye,key,step,level,setWalk,get ground(){return ground},set yaw(v){yaw=v}};if(!window.STILL)requestAnimationFrame(frame)}).catch(e=>{$('#msg').textContent='The viewer could not start: '+e.message+'. It needs an internet connection and a browser with WebGL 2.'});
 </script>
 </body>
 </html>
