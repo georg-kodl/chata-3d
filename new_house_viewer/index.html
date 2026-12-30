@@ -246,18 +246,34 @@ function pil(){const A=flo.pw=new THREE.Group,G=flo.ps=new THREE.Group;let st=nu
   ho(-1.25,-1.95,6.95,-1.95,1.1,U);ho(-1.25,-1.78,-1.25,1.5,1.1,U);ho(6.95,-1.78,6.95,-.13,1.1,U);ho(-1.25,1.66,-1.25,4.98,1.0,U,.05);
   ho(.1,.1,5.27,.1,3.9,T);ho(.1,.27,.1,6.73,3.9,T);ho(.1,6.9,5.27,6.9,3.9,T);
   levels.cellar.add(A,G);levels.ground.add(U);levels.top.add(T)}
-// ---- loft over the head of the bed: boards on the tie beam (y 3.8) and the bedroom wall; roof exit in the west slope above it
+// ---- small sleeping loft on the tie beams above the bed; roof exit in the west slope above it
 function loft(){const H0=[7.25,7.9,3.92,4.55],a=Math.atan(.466),ca=Math.cos(a),G=new THREE.Group,T=new THREE.Group;
   for(const o of levels.roof.children)for(const m of [o.material,o.userData.m])if(m&&!m.userData.cut){m.userData.cut=1;m.onBeforeCompile=s=>{const n=String.fromCharCode(10);s.vertexShader='varying vec3 vWq;'+n+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>'+n+'vWq=position;');s.fragmentShader='varying vec3 vWq;'+n+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>'+n+'if(abs((vWq.x-7.575)*.9064+(vWq.y-6.452)*.4224)<.359&&vWq.z>-3.08&&vWq.z<-2.45&&vWq.y>5.7)discard;')};m.needsUpdate=true}
   const M=(c,r=.7,e={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,...e}),wd=M(0xb98a55),dk=M(0x5a3318),st=M(0x2e2c2a,.5,{metalness:.5}),wh=M(0xe9e0cf,.9),gl=new THREE.MeshStandardMaterial({color:0xcfe6f2,transparent:true,opacity:.22,roughness:.08,side:THREE.DoubleSide,depthWrite:false});
   const bx=(x0,y0,z0,x1,y1,z1,m,to=G)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,z1-z0,y1-y0),m);o.position.copy(P3((x0+x1)/2,(y0+y1)/2,(z0+z1)/2));o.castShadow=o.receiveShadow=true;o.userData.n='';to.add(o);return o};
-  for(let i=0;i<6;i++){const y=3.735+i*.144;bx(6.5,y,5.246,8.98,Math.min(y+.14,4.6),5.274,wd)}bx(8.98,3.735,5.246,9.34,4.0,5.274,wd);
-  bx(6.5,4.54,5.12,8.98,4.6,5.246,dk);bx(6.5,3.735,5.274,8.55,3.76,5.38,wd);bx(8.96,4.02,5.274,8.98,4.6,5.72,wd);
-  // baskets, a suitcase and blankets; the space below the window stays free
-  bx(6.72,3.9,5.274,7.14,4.45,5.52,M(0xc79a5e,.9));bx(6.74,3.92,5.52,7.12,4.43,5.545,M(0xe9e0cf,.9));bx(8.0,3.98,5.274,8.5,4.5,5.5,M(0x2f6a45,.6));bx(8.0,3.975,5.36,8.5,3.985,5.385,M(0xc9a24a,.4));bx(8.56,4.06,5.274,8.92,4.5,5.4,M(0xb5382a,.95));bx(8.58,4.08,5.4,8.9,4.48,5.51,M(0xe0a63c,.95));
-  // ladder, hooks onto the tie beam
-  const rod=(p,q,r,m,to)=>{const A=P3(...p),B=P3(...q),d=B.clone().sub(A),o=new THREE.Mesh(new THREE.BoxGeometry(r,d.length(),r*1.7),m);o.position.copy(A).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());o.castShadow=true;o.userData.n='';to.add(o)};
-  for(const x of [8.96,9.32])rod([x,3.0,2.82],[x,3.74,5.62],.035,wd,T);for(let i=1;i<9;i++){const k=i/9.4,y=3.0+.74*k,z=2.82+2.8*k;bx(8.96,y-.04,z-.013,9.32,y+.04,z+.013,wd,T)}
+  // hanging lamp moves towards the window, out of the way of the loft
+  for(const o of [...levels.roof.children]){if(!o.isMesh||!['Red paint','Lamp glow','Iron'].includes(o.userData.n)||!o.geometry.index)continue;const g=o.geometry,p=g.attributes.position.array,ix=g.index.array,keep=[],out=[];for(let i=0;i<ix.length;i+=3){const j=ix[i]*3,ok=Math.abs(p[j]-8.1)<.35&&Math.abs(p[j+2]+7-2.4)<.35&&p[j+1]<6.2;(ok?out:keep).push(ix[i],ix[i+1],ix[i+2])}
+    if(out.length){const q=g.clone();q.setIndex(out);g.setIndex(keep);const n=new THREE.Mesh(q,o.userData.m||o.material);n.userData.n=o.userData.n;n.castShadow=true;n.position.z=-.85;levels.roof.add(n)}}
+  // floor on the two tie beams (y 2.4 and 3.8) and the bedroom wall; the low part in the west is for storage
+  for(let i=0;i<15;i++){const y=2.335+i*.151;bx(y>3.7?6.5:7.2,y,5.246,8.98,Math.min(y+.147,4.6),5.274,wd)}
+  bx(6.5,4.54,5.12,8.98,4.6,5.246,dk);for(const x of [7.2,7.79,8.38,8.92])bx(x,2.46,5.135,x+.06,4.54,5.245,dk);
+  // railing: slats with 6 cm gaps, top follows the space under the roof
+  const top=x=>Math.min(5.274+.62,6.297-.466*Math.abs(x-8.1)-.17),rail=(x0,y0,x1,y1)=>{const L=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.round(L/.13)),ax=Math.abs(x1-x0)>.01,m=ax?Math.max(2,Math.round(L/.22)):1,sg=k=>Math.min(top(x0+(x1-x0)*k/m),top(x0+(x1-x0)*(k+1)/m));for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n,u=ax?.035:.011,v=ax?.011:.035;const k=Math.min(m-1,Math.floor(i/n*m));bx(x-u,y-v,5.274,x+u,y+v,Math.min(sg(k),i/n*m%1<.12&&k?sg(k-1):9),wd)}
+    for(let i=0;i<m;i++){const a=x0+(x1-x0)*i/m,b=x0+(x1-x0)*(i+1)/m,z=sg(i);bx(a-(ax?0:.025),y0-.025,z-.01,b+(ax?0:.025),y1+.025,z+.035,dk)}};
+  rail(7.2,2.35,8.96,2.35);rail(7.2,2.42,7.2,3.70);rail(6.52,3.75,7.13,3.75);rail(8.96,2.42,8.96,3.16);rail(8.96,3.72,8.96,3.98);
+  // little gate at the ladder, closes by itself
+  for(let i=0;i<4;i++)bx(8.95,3.23+i*.135,5.33,8.97,3.29+i*.135,5.80,M(0x2f6a45,.6));bx(8.94,3.2,5.78,8.98,3.68,5.82,M(0xb5382a,.5));bx(8.94,3.2,5.34,8.98,3.68,5.38,M(0xb5382a,.5));
+  bx(8.96,4.02,5.274,8.98,4.6,5.72,wd);
+  // mattress 1.2 x 1.95 m with pillow and blanket, head under the roof window side, small lamp and book
+  const soft=(x0,y0,z0,x1,y1,z1,m)=>{const o=bx(x0,y0,z0,x1,y1,z1,m);return o};
+  soft(7.42,2.56,5.274,8.62,4.51,5.384,wh);soft(7.44,2.58,5.384,8.60,3.78,5.415,M(0xb5382a,.95));for(const [y,k] of [[2.72,0xe9e0cf],[2.94,0x2f6a45],[3.16,0xe0a63c],[3.38,0xe9e0cf],[3.60,0x2f6a45]])soft(7.438,y,5.386,8.602,y+.09,5.418,M(k,.95));
+  for(const x of [7.72,8.32]){const o=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),wh);o.scale.set(.27,.07,.18);o.position.copy(P3(x,4.27,5.43));o.castShadow=true;o.userData.n='';G.add(o)}
+  const lp=new THREE.Mesh(new THREE.SphereGeometry(.05,16,12),new THREE.MeshBasicMaterial({color:0xffdf9e}));lp.position.copy(P3(8.78,4.5,5.55));lp.userData.n='';G.add(lp);bx(8.755,4.55,5.53,8.805,4.6,5.57,dk);bx(8.68,4.12,5.274,8.86,4.36,5.30,M(0x2f4f7a,.8));
+  // storage in the low corner
+  bx(6.72,3.9,5.274,7.12,4.45,5.50,M(0xc79a5e,.9));bx(6.74,3.92,5.50,7.10,4.43,5.525,M(0xe9e0cf,.9));
+  // ladder on the east side, hooks onto the edge beam
+  const rod=(p,q,r,m,to)=>{const A=P3(...p),B=P3(...q),d=B.clone().sub(A),o=new THREE.Mesh(new THREE.BoxGeometry(r*1.7,d.length(),r),m);o.position.copy(A).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());o.castShadow=true;o.userData.n='';to.add(o)};
+  for(const y of [3.2,3.68])rod([9.68,y,2.82],[8.97,y,5.60],.035,wd,T);for(let i=1;i<9;i++){const k=i/9.9,x=9.68-.71*k,z=2.82+2.78*k;bx(x-.05,3.2,z-.013,x+.05,3.68,z+.013,wd,T)}
   // roof exit window: lined shaft, dark frame, glass, handle
   const W=new THREE.Group,xm=7.575,L2=.325/ca,B=(x0,y0,z0,x1,y1,z1,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),m);o.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);o.castShadow=m!==gl;o.receiveShadow=true;o.userData.n='';W.add(o)},s=.315;
   for(const k of [-1,1]){B(k*L2-.012,-.385,-s-.02,k*L2+.012,.07,s+.02,wh);B(-L2,-.385,k*s-.012,L2,.07,k*s+.012,wh);
@@ -301,7 +317,7 @@ function covDraw(){const g=cov.g;g.D.visible=cov.on;g.down(cov.down.k);renderer.
 function covTick(dt){if(!cov.g||!cov.on)return;let ch=false;const s=cov.down;if(s.k!==s.to){s.k=s.to>s.k?Math.min(s.to,s.k+dt/3.2):Math.max(s.to,s.k-dt/3.2);ch=true}if(ch)covDraw()}
 function covView(c){setWalk(false);level(3);const [e,t]=c==='up'?(cam.aspect<1?[[2.7,10.4,11.5],[2.7,5.7,2.8]]:[[4.2,5.0,10.6],[4.2,3.55,2.8]]):c==='deck'?[[-2.6,-4.6,2.9],[2.6,-.7,0]]:c==='post'?[[-2.6,-4.6,2.9],[1.4,-1.6,-.9]]:c==='slab'?[[2.9,-3.9,4.6],[2.9,-.95,0]]:[[-1.6,-8.2,2.6],[3.4,.4,1.1]],a=P3(...e),d=P3(...t).sub(a);if(cam.aspect<1&&c!=='up')a.addScaledVector(d,-.5);eye.copy(a);bob=a.y;yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));document.querySelectorAll('#rooms button').forEach(b=>b.setAttribute('aria-pressed',false))}
 function covOpen(on){$('#cov').classList.toggle('hide',!on);$('#cb').setAttribute('aria-pressed',on);document.body.classList.toggle('covopen',on);if(flo.br){flo.br.visible=!on;renderer.shadowMap.needsUpdate=true}if(!on)return;if(cur)sysOpen(null);$('#help').classList.add('hide');if(!cov.on)floSet(flo.k);covText('f');covView('up')}
-const PL=[['Overview',[-10,17.5,8],[4.6,3.4,.8],0],['Entrance',[6.1,-3,1.34],[6.4,.5,1.2],1],['Living room',[6.0,5.9,1.62],[9.4,3.4,1],1],['Fireplace',[7.35,5.05,1.55],[8.5,2.9,.85],1],['Kitchen',[3.2,2.7,1.62],[.6,4.6,1.1],1],['Dining',[6.3,3.6,1.62],[3.0,5.8,1],1],['Back terrace',[.4,8.2,1.62],[5,16,-1],1],['West steps',[-1.95,1.2,1.31],[-1.6,8,-2],1],['Top bedroom',[6.3,5.2,4.42],[8.6,3.2,3.7],1],['Storage loft',[9.9,5.2,4.45],[8.35,2.9,4.95],0],['Roof terrace',[5.0,.45,4.46],[2.0,4.4,2.7],1],['Workshop',[4.45,2.95,-1.18],[1.2,5.6,-1.8],1],['Tank and washing machine',[4.55,4.75,-1.18],[1.5,2.7,-2],1],['Battery',[3.55,5.0,-1.18],[5.4,6.1,-1.9],1],['Cellar bedroom',[7.2,3.15,-1.18],[9.6,5.8,-2],1],['Cellar bathroom',[5.2,1.85,-1.18],[1,1.4,-1.8],1],['Lower garden',[2.5,15,-3.3],[4.5,6,-.4],1],['Car lane',[-7.5,-3.2,1.45],[6,-2.6,.4],1]];
+const PL=[['Overview',[-10,17.5,8],[4.6,3.4,.8],0],['Entrance',[6.1,-3,1.34],[6.4,.5,1.2],1],['Living room',[6.0,5.9,1.62],[9.4,3.4,1],1],['Fireplace',[7.35,5.05,1.55],[8.5,2.9,.85],1],['Kitchen',[3.2,2.7,1.62],[.6,4.6,1.1],1],['Dining',[6.3,3.6,1.62],[3.0,5.8,1],1],['Back terrace',[.4,8.2,1.62],[5,16,-1],1],['West steps',[-1.95,1.2,1.31],[-1.6,8,-2],1],['Top bedroom',[6.3,5.2,4.42],[8.6,3.2,3.7],1],['Sleeping loft',[10.15,5.95,4.75],[8.0,3.7,5.2],0],['Roof terrace',[5.0,.45,4.46],[2.0,4.4,2.7],1],['Workshop',[4.45,2.95,-1.18],[1.2,5.6,-1.8],1],['Tank and washing machine',[4.55,4.75,-1.18],[1.5,2.7,-2],1],['Battery',[3.55,5.0,-1.18],[5.4,6.1,-1.9],1],['Cellar bedroom',[7.2,3.15,-1.18],[9.6,5.8,-2],1],['Cellar bathroom',[5.2,1.85,-1.18],[1,1.4,-1.8],1],['Lower garden',[2.5,15,-3.3],[4.5,6,-.4],1],['Car lane',[-7.5,-3.2,1.45],[6,-2.6,.4],1]];
 let walk=true,yaw=0,pitch=0;const eye=new THREE.Vector3,vel=new THREE.Vector3,key={},joy={x:0,y:0};let ground=false;
 function go(i){const [n,e,t,w]=PL[i];setWalk(!!w);eye.set(e[0],e[2],-e[1]);const d=new THREE.Vector3(t[0],t[2],-t[1]).sub(eye);yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));vel.set(0,0,0);
   level(3);document.querySelectorAll('#rooms button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i))}
