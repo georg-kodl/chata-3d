@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Cottage explorer: new house</title>
-<meta name="claude:search" content="Walkable 3D viewer of a new log house (roubenka) standing on a drone-surveyed hillside with its real trees. Walk or fly around, jump to rooms, take off the roof or upper floors, hide the trees, and see the heating, warm floors, water, fresh air, solar electricity and smart safety devices drawn through a see-through house, and roll the electric awning over the back terrace in and out. Works like a first-person game, with mouse and keyboard or touch.">
+<meta name="claude:search" content="Walkable 3D viewer of a new log house (roubenka) standing on a drone-surveyed hillside with its real trees. Walk or fly around, jump to rooms, take off the roof or upper floors, hide the trees, and see the heating, warm floors, water, fresh air, solar electricity and smart safety devices drawn through a see-through house, and compare rapakivi granite, limestone and wood floors for the terraces and roll the awning in and out. Works like a first-person game, with mouse and keyboard or touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta property="og:title" content="Our new house in 3D"><meta property="og:description" content="Walk through the house and garden. Works on phone and computer."><meta property="og:type" content="website"><meta property="og:url" content="https://georg-kodl.github.io/chata-3d/new_house_viewer/"><meta property="og:image" content="https://georg-kodl.github.io/chata-3d/new_house_viewer/preview.jpg"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#16211a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
@@ -29,7 +29,7 @@ button[aria-pressed=true]{background:var(--green);border-color:var(--ink)}
 #lift{position:fixed;right:22px;bottom:84px;display:none;gap:10px;flex-direction:column}#lift button{width:56px;height:56px;padding:0;border-radius:50%;font-size:22px;touch-action:none}
 .touch.fly #lift{display:flex}.sysopen #lift{display:none!important}
 #fold{display:none}#note{position:fixed;left:50%;top:74px;transform:translateX(-50%);background:var(--ink);color:#16211a;padding:10px 16px;border-radius:8px;z-index:8}
-#cov{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;width:min(600px,calc(100vw - 24px));background:rgba(22,33,26,.93);border:1px solid rgba(246,239,221,.28);border-radius:8px;padding:12px;display:grid;gap:10px;z-index:3}#cov div{display:flex;flex-wrap:wrap;gap:6px}#cov div button{flex:1 1 auto;padding:0 10px;font-size:14px}#cov p{margin:0;font-size:14px;color:var(--soft)}.covopen #stick,.covopen #lift{display:none!important}
+#cov{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;width:min(600px,calc(100vw - 24px));background:rgba(22,33,26,.93);border:1px solid rgba(246,239,221,.28);border-radius:8px;padding:12px;display:grid;gap:10px;z-index:3}#cov div{display:flex;flex-wrap:wrap;gap:6px}#cov div button{flex:1 1 auto;padding:0 10px;font-size:14px}#cov b{font-size:14px;margin-bottom:-6px}#cov button[data-f],#cov button[data-w],#cov button[data-c]{min-height:40px}#cov p{margin:0;font-size:14px;color:var(--soft)}.covopen #stick,.covopen #lift{display:none!important}
 #sys{position:fixed;right:12px;top:68px;bottom:84px;width:min(340px,42vw);display:flex;flex-direction:column;gap:10px;background:rgba(22,33,26,.93);border:1px solid rgba(246,239,221,.28);border-radius:8px;padding:12px;overflow-y:auto;touch-action:pan-y}
 #tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#tabs button{padding:0 4px;font-size:14px}
 #sys p{margin:0;font-size:14px;color:var(--soft)}
@@ -50,7 +50,7 @@ button[aria-pressed=true]{background:var(--green);border-color:var(--ink)}
 <body>
 <div id="load"><h1>Cottage explorer</h1><p id="msg">Loading the house and the hillside</p><div id="bar"><i></i></div></div>
 <div id="top" class="hide">
-<button id="mode" aria-pressed="true">Walking</button><button id="trees" aria-pressed="true">Trees</button><button id="sb" aria-pressed="false">Pipes and power</button><button id="share" class="hide">Share</button><button id="cb" aria-pressed="false">Terrace awning</button>
+<button id="mode" aria-pressed="true">Walking</button><button id="trees" aria-pressed="true">Trees</button><button id="sb" aria-pressed="false">Pipes and power</button><button id="share" class="hide">Share</button><button id="cb" aria-pressed="false">Terraces</button>
 <button data-l="3" aria-pressed="true">Whole house</button><button data-l="2">No roof</button><button data-l="1">Ground floor</button><button data-l="0">Cellar</button>
 <button id="hb">Help</button></div>
 <div id="help" class="hide"></div>
@@ -58,7 +58,7 @@ button[aria-pressed=true]{background:var(--green);border-color:var(--ink)}
 <div id="lift"><button data-k="KeyE" aria-label="Fly up">▲</button><button data-k="KeyQ" aria-label="Fly down">▼</button></div>
 <div id="note" class="hide" role="status"></div>
 <div id="marks" class="hide"></div>
-<div id="cov" class="hide" role="group" aria-label="Electric awning, back terrace"><div><button data-c="down">Back terrace</button><button data-c="none">Without awning</button></div><p></p></div>
+<div id="cov" class="hide" role="group" aria-label="Terraces: floors and awning"><b>Roof terrace floor</b><div><button data-f="brown">Rapakivi, brown</button><button data-f="red">Rapakivi, red</button><button data-f="mosaic">Brown with mosaic</button><button data-f="lime">Limestone</button><button data-f="wood">Wood</button><button data-f="drain">Drainage under the floor</button></div><b>Back terrace</b><div><button data-w="0">Wood, new or oiled</button><button data-w="1">Wood, grey, no oil</button><button data-c="down">Roll out awning</button><button data-c="none">No awning</button></div><p></p></div>
 <div id="rooms" class="hide"></div>
 <aside id="sys" class="hide" aria-label="Pipes and power"><div id="tabs"></div><button id="fold" aria-expanded="true">Hide text, show the house</button><p id="intro"></p><div id="key"></div><ol id="steps"></ol><button id="solid" aria-pressed="true">See-through house</button><p>The lines show how the parts connect. The installer decides the exact routes.</p></aside>
 <script src="house_data_1.js"></script><script src="house_data_2.js"></script><script src="house_data_3.js"></script>
@@ -152,28 +152,92 @@ async function build(){
 // ---- places: name, eye (x, y, z), look at (x, y, z), walking?
 // ---- electric awning over the back terrace. Plan metres as in the pipes view; deck at z 0
 const cov={down:{k:0,to:0},on:false,g:null};
-const DW=2.2,DZ=y=>2.6+y*.176;   // 10 degrees
+const AY=-.52,DW=1.65,DZ=y=>2.13+y*.14;   // 10 degrees
 function covBuild(){
   const wood=new THREE.MeshStandardMaterial({color:0x7a4a28,roughness:.75}),dark=new THREE.MeshStandardMaterial({color:0x4b3324,roughness:.6}),cloth=new THREE.MeshStandardMaterial({color:0xe9dcbb,roughness:.9,side:THREE.DoubleSide});
   const D=new THREE.Group,box=(g,m,x0,y0,z0,x1,y1,z1)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,z1-z0,y1-y0),m);o.position.copy(P3((x0+x1)/2,(y0+y1)/2,(z0+z1)/2));o.castShadow=o.receiveShadow=true;o.userData.n='';g.add(o);return o};
   // back terrace: box on the house wall with folding arms, no posts
-  const X0=.35,X1=6.55;box(D,dark,X0-.05,-.2,2.52,X1+.05,-.02,2.7);
+  const X0=.35,X1=5.35;box(D,dark,X0-.05,AY-.08,2.07,X1+.05,AY+.08,2.21);
   const sheet=new THREE.Mesh(new THREE.BoxGeometry(X1-X0-.06,.012,1),cloth);sheet.castShadow=sheet.receiveShadow=true;sheet.userData.n='';D.add(sheet);
   const bar=box(D,dark,X0,-.05,-.05,X1,.05,.05),val=box(D,cloth,X0+.03,-.004,-.1,X1-.03,.004,.1);
   const arm=()=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,1,8),dark);o.castShadow=true;o.userData.n='';D.add(o);return o},arms=[[X0+.35,1],[X1-.35,-1]].map(([x,s])=>({x,s,a:arm(),b:arm()})),Y=new THREE.Vector3(0,1,0);
   const link=(o,p,q)=>{const d=q.clone().sub(p),l=d.length();o.position.copy(p).addScaledVector(d,.5);o.scale.y=l;o.quaternion.setFromUnitVectors(Y,d.normalize())};
-  const down=k=>{const w=.12+(DW-.12)*k,y1=-.12-w,z=y=>DZ(y+.12);const a=P3(3.45,-.12,z(-.12)),b=P3(3.45,y1,z(y1)),d=b.clone().sub(a);sheet.position.copy(a).addScaledVector(d,.5);sheet.scale.z=d.length();sheet.rotation.x=Math.atan2(-d.y,d.z)+(d.z<0?Math.PI:0);
-    bar.position.copy(b);val.position.copy(P3(3.45,y1-.02,z(y1)-.13));
-    const al=1.24;for(const r of arms){const hw=w/2,e=Math.sqrt(Math.max(.01,al*al-hw*hw)),p=P3(r.x,-.12,z(-.12)-.06),q=P3(r.x,y1,z(y1)-.04),m=P3(r.x+r.s*e,-.12-hw,z(-.12-hw)-.06);link(r.a,p,m);link(r.b,m,q)}};
+  const XM=(X0+X1)/2;
+  const down=k=>{const w=.12+(DW-.12)*k,y1=AY-w,z=y=>DZ(y-AY);const a=P3(XM,AY,z(AY)),b=P3(XM,y1,z(y1)),d=b.clone().sub(a);sheet.position.copy(a).addScaledVector(d,.5);sheet.scale.z=d.length();sheet.rotation.x=Math.atan2(-d.y,d.z)+(d.z<0?Math.PI:0);
+    bar.position.copy(b);val.position.copy(P3(XM,y1-.02,z(y1)-.13));
+    const al=.95;for(const r of arms){const hw=w/2,e=Math.sqrt(Math.max(.01,al*al-hw*hw)),p=P3(r.x,AY,z(AY)-.06),q=P3(r.x,y1,z(y1)-.04),m=P3(r.x+r.s*e,AY-hw,z(AY-hw)-.06);link(r.a,p,m);link(r.b,m,q)}};
   levels.ground.add(D);cov.g={D,down};down(0)}
-function covText(){const d=cov.down.to;$('#cov [data-c=down]').textContent=d?'Roll in':'Roll out';
+// ---- floors to compare: painted onto a thin sheet 2 mm above the modelled boards. Plan 5.4 x 7.0 m
+const DOORS=[[1.6, 3.6], [4.75, 5.6]];const flo={k:'wood',grey:0,m:{},mesh:null,old:null,wm:null};
+const FT={brown:'Rapakivi granite, sold as Baltic Brown, from Finland. Slabs 60 x 60 cm, 3 cm thick, loose on adjustable feet, about 80 kg per m². Wash once a year.',red:'The red sister from the same area, sold as Carmen Red or Eagle Red. Livelier, closer to the red of the parasol.',mosaic:'Brown rapakivi with one mosaic star glued onto its own slabs, so it lifts out like the others.',drain:'The waterproof layer under the slabs. It falls about 2 %, 2 cm per metre, away from the doors to two drains. Each drain can carry the water alone, and an overflow in the edge is the last safety.',lime:'Warm and soft to look at, but it stains, suffers from acid rain and needs sealing. Only frost-tested, dense limestone.',wood:'Warmest underfoot and lightest. Turns grey, or needs oil once a year to stay brown.'};
+function floPaint(k){
+  const S=innerWidth<=700?300:400,W=5.4,H=7,c=document.createElement('canvas');c.width=W*S;c.height=H*S;const g=c.getContext('2d');let q=7;const R=()=>(q=(q*16807)%2147483647)/2147483647,lime=k==='lime',red=k==='red';
+  g.fillStyle=lime?'#6f6550':'#2b2320';g.fillRect(0,0,c.width,c.height);
+  const slab=(x,y,w,h,b)=>{const v=(R()-.5)*(lime?26:15),o=(lime?.004:.003)*S;g.fillStyle=`rgb(${b[0]+v+(R()-.5)*8},${b[1]+v},${b[2]+v-(R()-.5)*8})`;g.fillRect(x*S+o,y*S+o,w*S-2*o,h*S-2*o);
+    g.save();g.beginPath();g.rect(x*S+o,y*S+o,w*S-2*o,h*S-2*o);g.clip();
+    if(lime){for(let i=0;i<7;i++){const a=(x+R()*w)*S,d=(y+R()*h)*S,t=(.08+R()*.22)*S,z=g.createRadialGradient(a,d,0,a,d,t);z.addColorStop(0,R()<.5?'rgba(255,240,205,.20)':'rgba(140,110,70,.14)');z.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=z;g.fillRect(x*S,y*S,w*S,h*S)}
+      g.strokeStyle='rgba(120,92,56,.28)';g.lineWidth=1;for(let i=0;i<2;i++){g.beginPath();let a=x*S,d=(y+R()*h)*S;g.moveTo(a,d);for(let j=0;j<7;j++){a+=w*S/6;d+=(R()-.5)*18;g.lineTo(a,d)}g.stroke()}}
+    else if(b===dark){for(let i=0,n=w*h*9000;i<n;i++){g.fillStyle=R()<.5?'rgba(20,20,20,.4)':'rgba(190,186,178,.22)';const t=.8+R()*1.5;g.fillRect((x+R()*w)*S,(y+R()*h)*S,t,t)}}
+    else rapa(x,y,w,h);
+    g.restore()};
+  // rapakivi: ground mass of dark mica, grey quartz and small feldspar; round potassium feldspar crystals of 1 to 4.5 cm, most with a grey-green plagioclase rim
+  const cr=red?[[176,92,70],[190,108,84],[160,78,60]]:[[158,110,86],[170,121,95],[143,97,75],[178,130,104]];
+  const rapa=(x,y,w,h)=>{const tone=(R()-.5)*14,rgb=(c,d)=>`rgb(${c[0]+d+tone|0},${c[1]+d+tone|0},${c[2]+d+tone|0})`;
+    for(let i=0,n=w*h*14000;i<n;i++){const e=R(),t=(.0015+R()*.004)*S;g.fillStyle=e<.36?'rgba(38,33,30,.62)':e<.66?(red?'rgba(150,130,122,.7)':'rgba(128,118,108,.7)'):e<.84?rgb(cr[i%cr.length],-22):'rgba(96,98,80,.8)';g.fillRect((x+R()*w)*S,(y+R()*h)*S,t,t*(.6+R()*.8))}
+    const P=[],G={},cs=.05,near=(a,b,q)=>{const I=Math.floor(a/cs),J=Math.floor(b/cs);for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)for(const o of G[(I+u)+','+(J+v)]||[])if(Math.hypot(o[0]-a,o[1]-b)<(o[2]+q)*.93)return true;return false};
+    for(const [q0,q1,m] of [[.0155,.0235,420],[.010,.0155,1500],[.005,.009,1700]])for(let i=0,n=m*w*h/.36;i<n;i++){const a=x-.01+R()*(w+.02),b=y-.01+R()*(h+.02),q=q0+R()*(q1-q0);if(near(a,b,q))continue;(G[Math.floor(a/cs)+','+Math.floor(b/cs)]||=[]).push([a,b,q]);P.push([a,b,q])}
+    for(const [a,b,q] of P){const c=cr[Math.floor(R()*cr.length)],an=R()*3.14,el=.80+R()*.2,rim=R()<.78?.0022+R()*.0016:0,E=(z,f)=>{g.fillStyle=f;g.beginPath();g.ellipse(a*S,b*S,z*S,z*el*S,an,0,6.2832);g.fill()};
+      E(q,rim?(red?`rgb(${92+tone|0},${84+tone|0},${72+tone|0})`:`rgb(${98+tone|0},${94+tone|0},${74+tone|0})`):rgb(c,-26));const z=Math.max(q-rim-.0004,q*.55);E(z,rgb(c,(R()-.5)*16));
+      if(q>.009){E(z*.62,rgb(c,8+R()*8));g.fillStyle='rgba(60,40,32,.45)';for(let i=0;i<5;i++){const v=R()*6.28,l=z*(.2+R()*.6);g.fillRect((a+Math.cos(v)*l)*S,(b+Math.sin(v)*l)*S,1.2,1.2)}}}};
+  const base=lime?[204,184,144]:red?[136,88,70]:[116,88,70],dark=[62,60,59];
+  // 60 cm grid in x; in y eleven rows of 60 and a cut row of 20 cm at both ends
+  const ys=[[0,.2]];for(let i=0;i<11;i++)ys.push([.2+i*.6,.6]);ys.push([6.8,.2]);
+  for(const [y,h] of ys)for(let i=0;i<9;i++)slab(i*.6,y,.6,h,k==='mosaic'&&(h<.3)?dark:base);
+  const grille=(x,y,w,h,v)=>{g.fillStyle='#2a2521';g.fillRect(x*S,y*S,w*S,h*S);g.fillStyle='#7d6a4e';const n=Math.round((v?h:w)/.02);for(let i=0;i<n;i++)v?g.fillRect((x+.012)*S,(y+i*h/n+.003)*S,(w-.024)*S,.011*S):g.fillRect((x+i*w/n+.003)*S,(y+.012)*S,.011*S,(h-.024)*S);g.strokeStyle='#6a5a43';g.lineWidth=.008*S;g.strokeRect(x*S,y*S,w*S,h*S)};
+  if(k==='drain'){g.fillStyle='#7f8c90';g.fillRect(0,0,c.width,c.height);g.strokeStyle='rgba(50,62,66,.55)';g.lineWidth=2;for(let y=1.4;y<7;y+=1.4){g.beginPath();g.moveTo(0,y*S);g.lineTo(c.width,y*S);g.stroke()}
+    const D=[[.45,.45],[4.35,.45]];g.lineCap='round';g.lineJoin='round';
+    for(let y=6.5;y>1;y-=.95)for(let x=.5;x<5.3;x+=.72){const d=x<2.4?D[0]:D[1],a=Math.atan2(d[1]-y,(d[0]-x)*.9),l=.24,X=(x+Math.cos(a)*l)*S,Y=(y+Math.sin(a)*l)*S;g.strokeStyle=g.fillStyle='#12507f';g.lineWidth=.03*S;g.beginPath();g.moveTo((x-Math.cos(a)*l)*S,(y-Math.sin(a)*l)*S);g.lineTo(X,Y);g.moveTo(X-Math.cos(a-.6)*.12*S,Y-Math.sin(a-.6)*.12*S);g.lineTo(X,Y);g.lineTo(X-Math.cos(a+.6)*.12*S,Y-Math.sin(a+.6)*.12*S);g.stroke()}
+    for(const [x,y] of D){g.fillStyle='#1b3a52';g.beginPath();g.arc(x*S,y*S,.2*S,0,7);g.fill();g.strokeStyle='#d9e6ea';g.lineWidth=.025*S;g.stroke();g.fillStyle='#0b1a26';g.beginPath();g.arc(x*S,y*S,.08*S,0,7);g.fill()}}
+  else{grille(.33,.33,.24,.24,0);grille(4.23,.33,.24,.24,0)}
+  for(const [y0,y1] of DOORS)grille(5.24,y0-.1,.12,y1-y0+.2,1);
+  if(k==='mosaic'){// star of small stones on four slabs, own geometric design
+    const X=3.6,Y=2.0,cx=(X+.6)*S,cy=(Y+.6)*S,n=60,t=1.2*S/n;
+    const col={d:[52,50,50],w:[232,224,204],r:[150,48,38],g:[42,84,58],o:[205,146,66]};
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++){const a=(i+.5)*t-.6*S,b=(j+.5)*t-.6*S,rr=Math.hypot(a,b)/S,m=Math.max(Math.abs(a),Math.abs(b))/S,an=Math.atan2(b,a),f=Math.abs(((an/(Math.PI/4))%1+1)%1-.5)*2,odd=Math.round(an/(Math.PI/4))&1;
+      const star=.17+.27*Math.pow(f,1.35)*(odd?.72:1);let p=m>.572?'d':m>.545?'w':rr>.53?(m>.5&&rr>.62?'g':'w'):rr>.485?'r':rr>.465?'d':rr<.055?'o':rr<.085?'d':rr<star?(odd?'g':'r'):rr<star+.022?'o':'w';
+      const v=(R()-.5)*30,c0=col[p];g.fillStyle='#8b8375';g.fillRect(X*S+i*t,Y*S+j*t,t+.5,t+.5);g.fillStyle=`rgb(${c0[0]+v},${c0[1]+v},${c0[2]+v})`;g.fillRect(X*S+i*t+.6,Y*S+j*t+.6,t-1.2,t-1.2)}
+    g.strokeStyle='#55524d';g.lineWidth=.005*S;g.beginPath();g.moveTo(cx,Y*S);g.lineTo(cx,(Y+1.2)*S);g.moveTo(X*S,cy);g.lineTo((X+1.2)*S,cy);g.stroke()}
+  const x=new THREE.CanvasTexture(c);x.colorSpace=THREE.SRGBColorSpace;x.anisotropy=8;return new THREE.MeshStandardMaterial({map:x,roughness:.88})}
+// ---- skirt roof (podlomenice) over the log walls below the roof terrace: north, west and entrance side, same dark tile as the porch
+function skirt(){const ov=.80,x0=-.17,y0=-.17,y1=7.17,xe=5.42,zt=2.67,zb=2.31,dx=ov+x0,cq=[[-ov,-ov],[-ov,7+ov]];let tm=null;for(const k in levels)for(const o of levels[k].children)if(o.userData.n==='Roof tile')tm=o.material;
+  const G=new THREE.Group,wood=new THREE.MeshStandardMaterial({color:0x6a3f22,roughness:.8,side:THREE.DoubleSide}),brd=new THREE.MeshStandardMaterial({color:0x9a6a3e,roughness:.85,side:THREE.DoubleSide}),gut=new THREE.MeshStandardMaterial({color:0x6e4a30,roughness:.55,metalness:.25});
+  // four plan corners per side: inner a, inner b, outer b, outer a
+  const Q=[[[x0,y0],[xe,y0],[xe,-ov],[-ov,-ov],0],[[x0,y1],[x0,y0],[-ov,-ov],[-ov,7+ov],1],[[xe,y1],[x0,y1],[-ov,7+ov],[xe,7+ov],0]];
+  const face=(q,d,m)=>{const g=new THREE.BufferGeometry,v=[],u=[],A=q[4];q.slice(0,4).forEach((p,i)=>{const z=(i<2?zt:zb)+d,w=P3(p[0],p[1],z);v.push(w.x,w.y,w.z);u.push(p[A]/2.368,z/2.368)});g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();if(g.attributes.normal.getY(0)<0){g.setIndex([0,2,1,0,3,2]);g.computeVertexNormals()}const o=new THREE.Mesh(g,m);o.castShadow=o.receiveShadow=true;o.userData.n='';G.add(o)};
+  const beam=(a,b,t,h,m)=>{const p=P3(...a),q=P3(...b),d=q.clone().sub(p),o=new THREE.Mesh(new THREE.BoxGeometry(t,h,d.length()),m);o.position.copy(p).addScaledVector(d,.5);o.lookAt(q);o.castShadow=o.receiveShadow=true;o.userData.n='';G.add(o)};
+  for(const q of Q){face(q,.045,tm||wood);face(q,-.005,brd)}
+  const e=ov-.02,z=zb+.005;beam([xe,-e,z],[-e,-e,z],.03,.13,wood);beam([-e,-e,z],[-e,7+e,z],.03,.13,wood);beam([-e,7+e,z],[xe,7+e,z],.03,.13,wood);   // edge board
+  const f=ov+.045,k=zb+.01;beam([xe,-f,k-.02],[-f,-f,k-.02],.09,.07,gut);beam([-f,-f,k-.01],[-f,7+f,k],.09,.07,gut);beam([-f,7+f,k],[xe,7+f,k],.09,.07,gut);   // gutter
+  const rf=(a,b)=>beam([a[0],a[1],zt-.05],[b[0],b[1],zb-.05],.08,.09,wood);
+  for(let x=.35;x<5.4;x+=.83){rf([x,0],[x,-ov+.04]);rf([x,7],[x,7+ov-.04])}for(let y=.35;y<7;y+=.79)rf([0,y],[-ov+.04,y]);rf([0,0],[-ov+.04,-ov+.04]);rf([0,7],[-ov+.04,7+ov-.04]);
+  for(const c of cq)beam([x0,c[1]<0?y0:y1,zt+.06],[c[0],c[1],zb+.06],.12,.03,wood);   // hip boards
+  levels.ground.add(G);flo.skirt=G}
+function floSet(k){if(!flo.skirt)skirt();flo.k=k;if(!flo.mesh){const g=new THREE.PlaneGeometry(5.4,7);g.rotateX(-Math.PI/2);g.scale(1,1,-1);const ix=g.index.array;for(let i=0;i<ix.length;i+=3){const t=ix[i];ix[i]=ix[i+1];ix[i+1]=t}g.computeVertexNormals();const p=g.attributes.position,u=g.attributes.uv,o=P3(2.7,3.5,2.842);
+    for(let i=0;i<p.count;i++){const X=p.getX(i)+o.x,Z=p.getZ(i)+o.z;u.setXY(i,X/5.4,1-(Z+7)/7)}flo.mesh=new THREE.Mesh(g);flo.mesh.position.copy(o);flo.mesh.receiveShadow=true;flo.mesh.userData.n='';levels.top.add(flo.mesh);const sm=new THREE.MeshStandardMaterial({color:0x5b4a35,roughness:.6}),sp=new THREE.Mesh(new THREE.BoxGeometry(.5,.07,.12),sm);sp.position.copy(P3(-.16,.85,2.8));sp.rotation.z=.06;sp.castShadow=true;sp.userData.n='';levels.top.add(sp)}
+  flo.mesh.visible=k!=='wood';if(k!=='wood')flo.mesh.material=flo.m[k]||=floPaint(k);renderer.shadowMap.needsUpdate=true;covText()}
+function woodSet(v){const ms=levels.ground.children.filter(o=>o.userData.n==='Oak deck');if(!ms.length)return;flo.old||=ms[0].material;
+  if(v&&!flo.wm){const im=flo.old.map&&flo.old.map.image;if(!im||!im.width)return;const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const d=g.getImageData(0,0,c.width,c.height),a=d.data;let s=0;for(let i=0;i<a.length;i+=4)s+=a[i]*.3+a[i+1]*.59+a[i+2]*.11;s/=a.length/4;
+    for(let i=0;i<a.length;i+=4){const l=(a[i]*.3+a[i+1]*.59+a[i+2]*.11-s)*.75+158;a[i]=l+4;a[i+1]=l+1;a[i+2]=l-6}g.putImageData(d,0,0);const t=flo.old.map.clone();t.image=c;t.needsUpdate=true;flo.wm=flo.old.clone();flo.wm.map=t;flo.wm.color.set(0xffffff)}
+  flo.grey=v;for(const o of ms)o.material=v?flo.wm:flo.old;covText()}
+function covText(w){flo.w=w||flo.w||'f';document.querySelectorAll('#cov [data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===flo.k));document.querySelectorAll('#cov [data-w]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.w===flo.grey));
+  const d=cov.down.to;$('#cov [data-c=down]').textContent=d?'Roll in awning':'Roll out awning';
   $('#cov [data-c=down]').setAttribute('aria-pressed',!!(cov.on&&d));$('#cov [data-c=none]').setAttribute('aria-pressed',!cov.on);
-  $('#cov p').textContent=!cov.on?'As designed, without an awning.':d?'Box on the wall with folding arms and no posts. For sun and light rain. A wind sensor rolls it in by itself.':'Rolled in: only the slim box on the wall stays.'}
+  $('#cov p').textContent=flo.w==='f'?FT[flo.k]:flo.w==='w'?(flo.grey?'After about one or two years outside without oil. Same strength, no yearly work.':'Fresh from the shop, or oiled once a year.'):!cov.on?'Without an awning.':d?'Box hidden under the small roof, folding arms, no posts. For sun and light rain. A wind sensor rolls it in by itself.':'Rolled in: only the slim box on the wall stays.'}
 function covSet(c,to){if(!cov.g)covBuild();if(c==='none'){cov.on=false;cov.down.to=cov.down.k=0}else{cov.on=true;cov.down.to=to??1-cov.down.to}covDraw();covText()}
 function covDraw(){const g=cov.g;g.D.visible=cov.on;g.down(cov.down.k);renderer.shadowMap.needsUpdate=true}
 function covTick(dt){if(!cov.g||!cov.on)return;let ch=false;const s=cov.down;if(s.k!==s.to){s.k=s.to>s.k?Math.min(s.to,s.k+dt/3.2):Math.max(s.to,s.k-dt/3.2);ch=true}if(ch)covDraw()}
-function covView(c){setWalk(false);level(3);const [e,t]=[[-1.6,-8.2,2.6],[3.4,.4,1.1]],a=P3(...e),d=P3(...t).sub(a);if(cam.aspect<1)a.addScaledVector(d,-.5);eye.copy(a);bob=a.y;yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));document.querySelectorAll('#rooms button').forEach(b=>b.setAttribute('aria-pressed',false))}
-function covOpen(on){$('#cov').classList.toggle('hide',!on);$('#cb').setAttribute('aria-pressed',on);document.body.classList.toggle('covopen',on);if(!on)return;if(cur)sysOpen(null);$('#help').classList.add('hide');if(!cov.on)covSet('down',1);covView('down')}
+function covView(c){setWalk(false);level(3);const [e,t]=c==='drain'?[[-1.6,8.4,9.4],[3.0,2.2,1.0]]:c==='up'?[[-1.2,-1.0,7.9],[3.2,3.7,1.3]]:c==='deck'?[[-2.6,-4.6,2.9],[2.6,-.7,0]]:[[-1.6,-8.2,2.6],[3.4,.4,1.1]],a=P3(...e),d=P3(...t).sub(a);if(cam.aspect<1)a.addScaledVector(d,-.5);eye.copy(a);bob=a.y;yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));document.querySelectorAll('#rooms button').forEach(b=>b.setAttribute('aria-pressed',false))}
+function covOpen(on){$('#cov').classList.toggle('hide',!on);$('#cb').setAttribute('aria-pressed',on);document.body.classList.toggle('covopen',on);if(!on)return;if(cur)sysOpen(null);$('#help').classList.add('hide');if(!cov.on)floSet(flo.k==='wood'?'mosaic':flo.k);covText('f');covView('up')}
 const PL=[['Overview',[-10,17.5,8],[4.6,3.4,.8],0],['Entrance',[6.1,-3,1.34],[6.4,.5,1.2],1],['Living room',[6.0,5.9,1.62],[9.4,3.4,1],1],['Kitchen',[3.2,2.7,1.62],[.6,4.6,1.1],1],['Dining',[6.3,3.6,1.62],[3.0,5.8,1],1],['Back terrace',[.4,8.2,1.62],[5,16,-1],1],['West steps',[-1.95,1.2,1.31],[-1.6,8,-2],1],['Top bedroom',[6.3,5.2,4.42],[8.6,3.2,3.7],1],['Roof terrace',[4.7,1.6,4.46],[1,9,3.4],1],['Workshop',[4.45,2.95,-1.18],[1.2,5.6,-1.8],1],['Tank and washing machine',[4.55,4.75,-1.18],[1.5,2.7,-2],1],['Battery',[3.55,5.0,-1.18],[5.4,6.1,-1.9],1],['Cellar bedroom',[7.2,3.15,-1.18],[9.6,5.8,-2],1],['Cellar bathroom',[5.2,1.85,-1.18],[1,1.4,-1.8],1],['Lower garden',[2.5,15,-3.3],[4.5,6,-.4],1],['Car lane',[-7.5,-3.2,1.45],[6,-2.6,.4],1]];
 let walk=true,yaw=0,pitch=0;const eye=new THREE.Vector3,vel=new THREE.Vector3,key={},joy={x:0,y:0};let ground=false;
 function go(i){const [n,e,t,w]=PL[i];setWalk(!!w);eye.set(e[0],e[2],-e[1]);const d=new THREE.Vector3(t[0],t[2],-t[1]).sub(eye);yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));vel.set(0,0,0);
@@ -227,7 +291,7 @@ const SYS={
    ['drain',[[2.6,4.8,-2.92],[6.3,4.75,-2.98],[6.3,0,-3.15],[6.3,-2.2,-3.9],[6.6,-7.1,-5.75]]],['drain',[[6.6,-8.7,-5.9],[6.4,-10.6,-6.6],[4.0,-10.9,-6.65],[4.0,-13.9,-6.65],[6.2,-13.9,-6.65],[6.2,-10.9,-6.65],[7.9,-10.9,-6.65],[7.9,-13.9,-6.65]]],['drain',[[8.4,-13.2,-7.35],[10.5,-13.2,-8.9],[14,-13,-11.0]]]],
   steps:[['Well',[-14.45,0.85,-1.8],'On the small mound 14 m west of the house, almost level with the back wall. An electric pump for every day, a hand pump on top for a long crisis. The pipe runs about 1 m deep so it does not freeze.',[-20.5,-6.5,2.4]],
    ['Pressure tank and filter',[.75,1.75,-2.35],'Under the workbench by the west wall, the side nearest the well. Keeps the pressure steady. Have the water tested before choosing the filter.',[3.7,2.9,-1.1]],
-   ['Roof terrace drains',[.45,.45,2.9],'A waterproof layer lies hidden under the boards and slopes about 2 %, away from the doors. Two drains lead to the tank. If both block, an overflow through the edge lets water out where you see it. The boards lift out in panels for cleaning.',[-5.6,-6.2,6.6]],
+   ['Roof terrace drains',[.45,.45,2.9],'A waterproof layer lies hidden under the stone slabs and slopes about 2 %, away from the doors. Two drains lead to the tank. If both block, an overflow through the edge lets water out where you see it. Any slab lifts out for cleaning. Grilles in front of the doors keep water away from the sills. The gutter of the small roof below joins the same pipes.',[-5.6,-6.2,6.6]],
    ['Rain barrel',[11.3,7.5,.3],'About 300 l at the front corner, like the blue one today, filled from the front end of the gutter. Watering cans and the garden below work from it without any electricity. Empty it before frost.',[15.2,12.2,2.2]],
    ['Rainwater tank',[8.95,-4.6,-5.09],'About 5 m³ under the back garden, north-east of the house. No trees there, and both gutters are close. For the garden, toilets and washing machine. When it runs dry, it is topped up from the well through an open gap, so the waters never mix.',[13.6,-10.2,-.65]],
    ['Garden tap',[-2.2,-2.6,-2.44],'Rainwater for watering, by the foot of the garden steps. A frost-proof tap that empties itself.',[-6.6,-5.6,-.4]],
@@ -332,7 +396,7 @@ function view(e,t,wide){setWalk(false);level(3);const a=P3(...e),b=P3(...t);
   eye.copy(a);bob=eye.y;const d=b.sub(a);yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));document.querySelectorAll('#rooms button').forEach(b=>b.setAttribute('aria-pressed',false))}
 function stepTo(i){const p=SYS[cur].steps[i];view(p[3],p[1]);document.querySelectorAll('#steps button,#marks button').forEach(b=>b.setAttribute('aria-current',+b.dataset.i===i));if(innerWidth<=700)$('#steps').children[i].scrollIntoView({block:'nearest'})}
 for(const k in SYS){const b=document.createElement('button');b.textContent=SYS[k].t;b.dataset.k=k;b.onclick=()=>sysOpen(k);$('#tabs').append(b)}
-document.querySelectorAll('#cov button').forEach(b=>b.onclick=()=>{const c=b.dataset.c,flying=!walk;covSet(c);if(c!=='none'&&flying)covView(c)});$('#cb').onclick=()=>covOpen($('#cov').classList.contains('hide'));
+document.querySelectorAll('#cov button').forEach(b=>b.onclick=()=>{const c=b.dataset.c,flying=!walk;if(b.dataset.f){flo.w='f';floSet(b.dataset.f);if(flying)covView(b.dataset.f==='drain'?'drain':'up')}else if(b.dataset.w){flo.w='w';woodSet(+b.dataset.w);if(flying)covView('deck')}else{flo.w='c';covSet(c);if(c!=='none'&&flying)covView(c)}});$('#cb').onclick=()=>covOpen($('#cov').classList.contains('hide'));
 $('#sb').onclick=()=>{covOpen(false);sysOpen(cur?null:'heat')};
 $('#solid').onclick=e=>{ghost=!ghost;e.currentTarget.setAttribute('aria-pressed',ghost);sysOpen(cur,false)};
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches,mx=new THREE.Matrix4,pv=new THREE.Vector3;
@@ -390,8 +454,8 @@ function frame(t){const dt=Math.min(.1,(t-last)/1000);last=t;const n=Math.max(1,
   // slower computers: step the picture quality down until it runs smoothly
   if(dt<.1||slow>0){slow=slow*.95+dt*.05;if(++fc>40&&slow>.04&&qual<3){qual++;fc=0;slow=.02;renderer.setPixelRatio(Math.max(.6,renderer.getPixelRatio()*.72));size();treeGroup.children.forEach(o=>{const g=o.geometry;g.setDrawRange(0,Math.floor(g.drawRange.count*.72));o.material.size*=1.17})}}
   if(!window.STILL)requestAnimationFrame(frame)}
-build().then(()=>{if(touch)document.body.classList.add('touch');go(Math.max(0,PL.findIndex(p=>p[0].toLowerCase().replace(/ /g,'-')===location.hash.slice(1))));if(SYS[location.hash.slice(1)])sysOpen(location.hash.slice(1));if(/^#terrace-cover/.test(location.hash))covOpen(true);['#top','#rooms','#help','#stick'].forEach(q=>$(q).classList.remove('hide'));if(touch||innerWidth<700)setTimeout(()=>$('#help').classList.add('hide'),7000);
-  $('#load').remove();window.V={info:()=>`yaw ${yaw.toFixed(2)} fov ${cam.fov.toFixed(0)} ${walk?"walk":"fly"}`,frame,covOpen,covSet,covView,covTick,cov,sysOpen,stepTo,SYS,go,PL,eye,key,step,level,setWalk,get ground(){return ground},set yaw(v){yaw=v}};if(!window.STILL)requestAnimationFrame(frame)}).catch(e=>{$('#msg').textContent='The viewer could not start: '+e.message+'. It needs an internet connection and a browser with WebGL 2.'});
+build().then(()=>{if(touch)document.body.classList.add('touch');go(Math.max(0,PL.findIndex(p=>p[0].toLowerCase().replace(/ /g,'-')===location.hash.slice(1))));if(SYS[location.hash.slice(1)])sysOpen(location.hash.slice(1));if(/^#terrace/.test(location.hash))covOpen(true);else floSet('mosaic');['#top','#rooms','#help','#stick'].forEach(q=>$(q).classList.remove('hide'));if(touch||innerWidth<700)setTimeout(()=>$('#help').classList.add('hide'),7000);
+  $('#load').remove();window.V={info:()=>`yaw ${yaw.toFixed(2)} fov ${cam.fov.toFixed(0)} ${walk?"walk":"fly"}`,frame,floSet,woodSet,flo,covOpen,covSet,covView,covTick,cov,sysOpen,stepTo,SYS,go,PL,eye,key,step,level,setWalk,get ground(){return ground},set yaw(v){yaw=v}};if(!window.STILL)requestAnimationFrame(frame)}).catch(e=>{$('#msg').textContent='The viewer could not start: '+e.message+'. It needs an internet connection and a browser with WebGL 2.'});
 </script>
 </body>
 </html>
