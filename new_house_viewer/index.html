@@ -217,6 +217,10 @@ function skirt(){const ov=.55,x0=-.17,y0=-.17,y1=7.17,xe=5.42,zt=2.67,zb=2.40,dx
   const rf=(a,b)=>beam([a[0],a[1],zt-.05],[b[0],b[1],zb-.05],.08,.09,wood);
   for(let x=.35;x<5.4;x+=.83){rf([x,0],[x,-ov+.04]);rf([x,7],[x,7+ov-.04])}for(let y=.35;y<7;y+=.79)rf([0,y],[-ov+.04,y]);rf([0,0],[-ov+.04,-ov+.04]);rf([0,7],[-ov+.04,7+ov-.04]);
   for(const c of cq)beam([x0,c[1]<0?y0:y1,zt+.06],[c[0],c[1],zb+.06],.12,.03,wood);   // hip boards
+  // charging point by the car lane: small box, cable on a hook
+  const cb=new THREE.MeshStandardMaterial({color:0x2f3532,roughness:.45}),bx=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.copy(P3(x,y,z));o.castShadow=o.receiveShadow=true;o.userData.n='';G.add(o)};
+  bx(.30,.50,.03,2.7,7.03,1.18,wood);bx(.2,.32,.1,2.7,7.09,1.22,cb);bx(.09,.012,.004,2.7,7.143,1.31,new THREE.MeshBasicMaterial({color:0x7fe08a}));
+  const lp=new THREE.Mesh(new THREE.TorusGeometry(.13,.014,8,28),cb);lp.position.copy(P3(2.7,7.12,.93));lp.castShadow=true;lp.userData.n='';G.add(lp);
   levels.ground.add(G);flo.skirt=G}
 function floSet(k){if(!flo.skirt){brolly();skirt()}flo.k=k;if(!flo.mesh){const g=new THREE.PlaneGeometry(5.4,7);g.rotateX(-Math.PI/2);g.scale(1,1,-1);const ix=g.index.array;for(let i=0;i<ix.length;i+=3){const t=ix[i];ix[i]=ix[i+1];ix[i+1]=t}g.computeVertexNormals();const p=g.attributes.position,u=g.attributes.uv,o=P3(2.7,3.5,2.842);
     for(let i=0;i<p.count;i++){const X=p.getX(i)+o.x,Z=p.getZ(i)+o.z;u.setXY(i,X/5.4,1-(Z+7)/7)}flo.mesh=new THREE.Mesh(g);flo.mesh.position.copy(o);flo.mesh.receiveShadow=true;flo.mesh.userData.n='';levels.top.add(flo.mesh);const sm=new THREE.MeshStandardMaterial({color:0x5b4a35,roughness:.6}),sp=new THREE.Mesh(new THREE.BoxGeometry(.5,.07,.12),sm);sp.position.copy(P3(-.16,.85,2.8));sp.rotation.z=.06;sp.castShadow=true;sp.userData.n='';levels.top.add(sp)}
@@ -323,6 +327,7 @@ const SYS={
    ['ac',[[5.44,1.55,-.85],[5.44,1.55,-.3],[.6,1.4,-.3],[.6,1.4,.9]]],['ac',[[5.44,1.55,-.5],[5.3,4.3,-.5],[2.7,4.35,-.5],[2.7,4.5,-2.0]]],['ac',[[3.22,4.33,-.5],[3.22,4.5,-2.0]]],['ac',[[2.7,4.35,-.5],[1.35,4.2,-.5],[1.35,4.1,-1.8],[.9,4.1,-1.8]]],
    ['ac',[[5.44,1.55,-.3],[5.75,3.5,-.3],[6.9,4.6,-.25],[10.65,4.7,-.25],[10.65,5.9,-.25],[11.3,5.95,-.36]]],['back2',[[5.4,1.42,-.4],[5.4,.45,-.35],[.45,.45,-.35],[.45,1.6,-1.9],[-.2,1.7,-2.4],[-1.6,1.5,-3.09],[-6.5,1.8,-3],[-12.5,0.9,-3.7],[-14.3,0.7,-3.7],[-14.3,0.7,-5.3]]],
    ['grid',[[5.3,9,-.79],[5.3,6.8,-1.0],[5.5,6.7,-.25],[5.5,1.6,-.25],[5.5,1.6,-.85]]],
+   ['ac',[[5.44,1.55,-.24],[5.1,1.8,-.24],[5.1,6.75,-.24],[2.7,6.8,-.24],[2.7,6.8,1.2],[2.7,7.04,1.2]]],
    ['gen',[[3.9,-6.3,-4.32],[4.9,-2.2,-3.72],[5.7,-.1,-2.6],[5.7,-.1,-1.5],[5.47,.3,-1.5],[5.47,.75,-1.2]]]],
   steps:[['Solar tiles',[6.4,3.2,roofZ(6.4)],'Both roof slopes. 18 to 26 kWh a day in June, only about 2 in December.',[-1.5,1.5,8.6]],
    ['Small solar roof',[-.42,4.6,2.62],'Solar tiles on the west and entrance side, about 600 kWh a year extra. The back faces north, so it only gets matching tiles without cells. The cables run along the eaves to the inverter.',[-6.2,10.6,6.8]],
@@ -331,6 +336,7 @@ const SYS={
    ['Backup circuit',[5.62,3.4,1.2],'Fireplace pump, well pump, ventilation, fridge, lights and router keep running when the grid fails.',[2.6,6.0,1.7]],
    ['Normal circuit',[.7,1.4,1.0],'Heat pump, hob, washing machine, dryer and other big users. Off in a power cut, so the battery lasts.',[3.4,2.6,1.7]],
    ['Spare sun heats the tank',[.95,4.1,-1.8],'When the battery is full, an electric element in the tank stores the rest as hot water.',[3.6,4.6,-1.2]],
+   ['Car charging',[2.7,7.14,1.2],'Prepared now, charger later: a thick cable, a data cable and a spare pipe from the fuse board to the entrance wall by the car lane. 11 kW, normal circuit. Charges with spare sun first and slows down when the house needs power, so it does not empty the house battery.',[-1.6,11.6,2.6]],
    ['Grid',[5.3,7.6,-1.0],'Fills the gaps, above all in winter. The entry point here is assumed.',[7.6,10.2,1.8]],
    ['Generator',[3.9,-6.5,-4.02],'Charges the battery through the inverter in a long power cut. Only outdoors, far from windows and doors: the exhaust can kill.',[8.2,-10.6,-1.57]]]}};
 // back and forth pipe inside a rectangle of floor, about 30 cm apart (closer in reality)
@@ -372,7 +378,7 @@ const BOX={floors:[[.45,3.69,-2.72,1.3,4.54,-.74],[5.3,4.1,-2.55,5.5,4.5,-1.95]]
  air:[[9.6,4.75,-2.75,10.35,5.45,-1.75],[8.33,3.95,0,9.63,4.6,1.45]],
  smart:[[5.38,1.7,-1.25,5.5,1.95,-1.05],[.36,2.37,-1.2,.5,2.53,-1.0],[7.9,1.8,-.42,8.1,2.0,-.32],[8.3,1.8,2.36,8.5,2.0,2.46],[8.0,1.4,5.2,8.2,1.6,5.3],[4.9,5.7,2.36,5.1,5.9,2.46],[1.35,4.5,-2.79,1.5,4.62,-2.74],[2.5,3.85,-2.79,2.65,3.97,-2.74],[4.7,6.0,-2.79,4.85,6.12,-2.74],[.7,3.0,.02,.85,3.12,.07],[1.5,6.0,.02,1.65,6.12,.07],[7.4,6.0,2.82,7.55,6.12,2.87],[5.33,1.6,2.82,5.4,3.6,4.9]],
  heat:[[11.25,5.6,-.76,11.62,6.6,-.01],[10.16,2.95,.05,10.4,3.65,.65],[10.16,2.5,2.85,10.4,3.2,3.45],[10.15,2.6,-.75,10.4,3.4,-.45],[8.33,3.95,0,9.63,4.6,1.45],[.45,3.69,-2.72,1.3,4.54,-.74],[1.15,4.4,-1.18,1.3,4.55,-.92]],water:[[5.6,-8.8,-7,7.6,-7,-5.5],[3.4,-14.4,-7.4,8.4,-10.4,-6.5],[10.98,7.2,-.28,11.58,7.8,.6],[.5,1.5,-2.78,1.0,2.0,-1.98],[-14.95,0.35,-2.25,-13.95,1.35,-1.45],[7.8,-5.7,-5.69,10.1,-3.5,-4.59],[-2.3,-2.7,-3.69,-2.1,-2.5,-2.39],[.45,3.69,-2.72,1.3,4.54,-.74],[2.28,3.99,-2.78,2.88,4.56,-1.93],[2.92,3.99,-2.78,3.52,4.56,-1.93]],
- power:[[11.25,5.6,-.76,11.62,6.6,-.01],[-14.95,0.35,-2.25,-13.95,1.35,-1.45],[5.3,.7,-1.3,5.49,1.14,-.82],[5.21,.5,-2.8,5.49,1.11,-1.57],[5.21,1.15,-2.8,5.49,1.76,-1.57],[5.38,1.32,-1.35,5.49,1.62,-.85],[.45,3.69,-2.72,1.3,4.54,-.74],[3.55,-6.75,-4.5,4.25,-6.25,-3.97]]};
+ power:[[2.58,7.0,1.0,2.82,7.12,1.4],[11.25,5.6,-.76,11.62,6.6,-.01],[-14.95,0.35,-2.25,-13.95,1.35,-1.45],[5.3,.7,-1.3,5.49,1.14,-.82],[5.21,.5,-2.8,5.49,1.11,-1.57],[5.21,1.15,-2.8,5.49,1.76,-1.57],[5.38,1.32,-1.35,5.49,1.62,-.85],[.45,3.69,-2.72,1.3,4.54,-.74],[3.55,-6.75,-4.5,4.25,-6.25,-3.97]]};
 const sysG={},marks=$('#marks'),P3=(x,y,z)=>new THREE.Vector3(x,z,y-7);let cur=null,ghost=true,flow=[];
 function sysBuild(k){if(sysG[k])return sysG[k];const g=new THREE.Group,s=SYS[k];g.userData.flow=[];
   for(const [c,pts] of s.lines){const path=new THREE.CurvePath,v=pts.map(p=>P3(...p)),A='fresh warm used out'.includes(c),r=c==='drain'?.045:A?.055:c==='loop'?.016:.026,q=v.map(p=>p.clone());
