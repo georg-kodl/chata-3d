@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Cottage explorer: new house</title>
-<meta name="claude:search" content="Walkable 3D viewer of a new log house (roubenka) standing on a drone-surveyed hillside with its real trees. Walk or fly around, jump to rooms, take off the roof or upper floors, hide the trees, and see the fireplace heating, water pipes and solar electricity drawn through a see-through house. Works like a first-person game, with mouse and keyboard or touch.">
+<meta name="claude:search" content="Walkable 3D viewer of a new log house (roubenka) standing on a drone-surveyed hillside with its real trees. Walk or fly around, jump to rooms, take off the roof or upper floors, hide the trees, and see the heating, warm floors, water, fresh air, solar electricity and smart safety devices drawn through a see-through house. Works like a first-person game, with mouse and keyboard or touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark;--bg:#16211a;--ink:#f6efdd;--soft:#cfd3bd;--green:#2f6a45;--red:#b8402c}
@@ -25,7 +25,7 @@ button[aria-pressed=true]{background:var(--green);border-color:var(--ink)}
 #stick i{position:absolute;left:36px;top:36px;width:44px;height:44px;border-radius:50%;background:rgba(246,239,221,.8)}
 .touch #stick{display:block}
 #sys{position:fixed;right:12px;top:68px;bottom:84px;width:min(340px,42vw);display:flex;flex-direction:column;gap:10px;background:rgba(22,33,26,.93);border:1px solid rgba(246,239,221,.28);border-radius:8px;padding:12px;overflow-y:auto;touch-action:pan-y}
-#tabs{display:flex;gap:6px}#tabs button{flex:1;padding:0 6px;font-size:14px}
+#tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#tabs button{padding:0 4px;font-size:14px}
 #sys p{margin:0;font-size:14px;color:var(--soft)}
 #key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px}#key span{display:flex;align-items:center;gap:6px}#key i{width:20px;height:5px;border-radius:3px;flex:none}
 #steps{list-style:none;margin:0;padding:0;display:grid;gap:6px}
@@ -154,38 +154,48 @@ $('#hb').onclick=()=>$('#help').classList.toggle('hide');
 PL.forEach((p,i)=>{const b=document.createElement('button');b.textContent=p[0];b.onclick=()=>{go(i);cv.focus()};$('#rooms').append(b)});
 
 // ---- pipes and power. Points are plan metres: x to the east, y from the north wall (0) to the entrance wall (7), z up from the ground floor
-const COL={hot:['#ff4a32','Hot, from the fire'],back:['#4d9dff','Cooled, back to the fire'],safe:['#ffffff','Emergency cooling'],
+const COL={hot:['#ff4a32','Hot, from the fire'],back:['#4d9dff','Cooled water, going back'],safe:['#ffffff','Emergency cooling'],
   cold:['#35c8e8','Cold water'],tap:['#ff8a2a','Hot water to the taps'],drain:['#a98d63','Waste water'],
-  sun:['#ffd21f','Solar power'],bat:['#5fe070','Battery'],back2:['#ff7ad9','Backup circuit, works in a power cut'],ac:['#b9a4ff','Normal circuit'],grid:['#ffffff','Grid'],gen:['#ff8a2a','Generator']};
+  sun:['#ffd21f','Solar power'],bat:['#5fe070','Battery'],back2:['#ff7ad9','Backup circuit, works in a power cut'],ac:['#b9a4ff','Normal circuit'],grid:['#ffffff','Grid'],gen:['#ff8a2a','Generator'],
+  hp:['#ffb52e','Hot, from the heat pump'],feed:['#ff6a4a','Warm water to the floors'],loop:['#ffb27a','Pipes in the floor'],
+  rain:['#7fe0a0','Rainwater'],fresh:['#5cc8ff','Fresh air from outside'],warm:['#8df08a','Fresh air, warmed, to the rooms'],used:['#ffb052','Used air from the rooms'],out:['#b7b7b7','Used air to outside'],
+  wire:['#8fd0ff','Data and sensors'],empty:['#d9b3ff','Empty conduits for later'],earth:['#ffe14d','Lightning protection']};
 const roofZ=x=>6.72-.466*Math.abs(x-8.1);
 const SYS={
- heat:{t:'Heating',eye:[1.6,12.2,1.8],at:[4.9,2.6,-.6],intro:'The fire heats the living room and, through a water circuit, the 500 litre tank in the cellar.',
+ heat:{t:'Heating',eye:[1.2,14.6,2.6],at:[5.6,2.6,-.5],intro:'Two sources fill the 500 litre tank: the heat pump does the daily work, the fire helps on cold days and in power cuts. The tank then feeds the floors and the taps.',
   lines:[['hot',[[8.75,4.25,1.15],[8.65,4.5,1.0],[8.65,4.5,-.42],[1.22,4.5,-.42],[1.22,4.5,-1.35],[.95,4.2,-1.35]]],
    ['back',[[.95,4.2,-2.4],[1.42,4.5,-2.4],[1.42,4.5,-.56],[8.95,4.5,-.56],[8.95,4.5,.9],[8.95,4.25,1.05]]],
+   ['hp',[[11.3,6.35,-.3],[10.6,6.62,-.3],[5.75,6.62,-.3],[5.5,4.75,-.3],[1.6,4.75,-.3],[1.6,4.4,-1.55],[.95,4.0,-1.55]]],
+   ['back',[[.95,4.0,-2.55],[1.75,4.4,-2.55],[1.75,4.85,-.45],[5.4,4.85,-.45],[5.65,6.5,-.45],[10.6,6.5,-.45],[11.3,6.15,-.45]]],
    ['safe',[[9.15,4.3,1.2],[9.95,4.55,1.2],[9.95,4.62,-.35],[5.45,4.62,-.35],[5.45,4.75,-2.75]]]],
-  steps:[['Fireplace',[8.98,4.0,1.15],'A heat exchanger above the fire warms water. The rest of the heat goes into the room.',[6.2,5.9,1.7]],
-   ['Pipes under the cellar ceiling',[4.9,4.5,-.5],'About 10 m, insulated, in a wooden casing. Red goes to the tank, blue comes back.',[4.6,6.2,-1.1]],
-   ['Pump',[1.22,4.45,-1.0],'Hot water rises, but the tank is below the fire. So a pump pushes it down. It must be on the battery.',[3.6,4.9,-1.0]],
-   ['500 litre tank',[.875,4.1,-1.8],'Stores about 29 kWh of heat and makes the hot water for the taps.',[3.6,4.6,-1.2]],
-   ['Emergency cooling',[9.95,4.6,.4],'If the pump stops, a valve opens by itself. Cold water cools the fireplace and runs to the drain.',[6.6,5.6,1.7]]]},
- water:{t:'Water',eye:[-6.2,4.9,1.5],at:[3.2,2.2,-.2],intro:'Cold water comes in, part of it is heated in the tank, and all waste water leaves at the lowest point.',
-  lines:[['cold',[[3.0,8.6,-1.3],[3.0,6.75,-1.3],[3.0,6.75,-.45],[3.0,4.75,-.45],[.62,4.75,-.45],[.62,4.75,-2.55],[.8,4.3,-2.55]]],
-   ['cold',[[2.45,4.75,-.45],[2.45,4.62,-2.1]]],['cold',[[.62,4.75,-.45],[.47,4.75,-.2],[.47,3.12,-.2],[.47,3.12,.9]]],
-   ['cold',[[3.0,6.6,-.3],[1.7,6.6,-.3],[1.7,6.6,.85]]],['cold',[[1.7,6.6,-.3],[.5,6.6,-.3],[.5,5.6,-.3],[.5,5.6,.6]]],
-   ['cold',[[3.0,6.68,-.6],[5.13,6.68,-.6],[5.13,6.68,-1.9]]],['cold',[[4.4,6.68,-.6],[4.4,6.68,-1.9]]],['cold',[[3.0,6.7,-.9],[.55,6.7,-.9],[.55,5.75,-.9],[.55,5.75,-1.95]]],
-   ['cold',[[5.13,6.68,-.45],[5.8,6.68,-.45],[5.8,6.68,2.7],[5.95,6.55,3.6]]],['cold',[[5.8,6.68,2.72],[7.7,6.62,2.72],[7.7,6.3,3.2]]],
+  steps:[['Heat pump, about 6 kW',[11.48,6.1,-.35],'Takes heat from the outside air. Stands on the east side, away from the cellar door and windows, because its gas (propane) is heavier than air.',[14.6,9.2,1.6]],
+   ['Fireplace',[8.98,4.0,1.15],'A heat exchanger above the fire warms water. The rest of the heat goes into the room.',[6.2,5.9,1.7]],
+   ['Pipes under the cellar ceiling',[4.9,4.5,-.5],'About 10 m, insulated, in a wooden casing. Red and yellow go to the tank, blue comes back.',[4.6,6.2,-1.1]],
+   ['Pump',[1.22,4.45,-1.0],'Hot water rises, but the tank is below the fire. So a pump pushes it down. It runs on the battery circuit.',[3.6,4.9,-1.0]],
+   ['500 litre tank',[.875,4.1,-1.8],'Stores about 29 kWh of heat, makes the hot water for the taps and feeds the floors.',[3.6,4.6,-1.2]],
+   ['Emergency cooling',[9.95,4.6,.4],'If the pump stops, a valve opens by itself. Well water cools the fireplace and runs to the drain. So the well pump must be on the battery circuit too.',[6.6,5.6,1.7]]]},
+ water:{t:'Water',eye:[-7.4,8.6,3.0],at:[3.6,2.6,-.6],intro:'The well supplies drinking water and taps. Rainwater does toilets, washing machine and garden. The two never share a pipe.',
+  lines:[['cold',[[9.4,9.3,-1.4],[9.9,7.2,-1.4],[9.9,6.2,-1.9]]],['cold',[[9.75,6.2,-1.9],[9.75,6.66,-.6],[5.13,6.68,-.6]]],['cold',[[5.13,6.68,-.6],[3.0,6.68,-.6],[3.0,6.75,-.45],[3.0,4.75,-.45],[.62,4.75,-.45],[.62,4.75,-2.55],[.8,4.3,-2.55]]],
+   ['cold',[[.62,4.75,-.45],[.47,4.75,-.2],[.47,3.12,-.2],[.47,3.12,.9]]],
+   ['cold',[[3.0,6.6,-.3],[1.7,6.6,-.3],[1.7,6.6,.85]]],
+   ['cold',[[5.13,6.68,-.6],[5.13,6.68,-1.9]]],['cold',[[4.4,6.68,-.6],[4.4,6.68,-1.9]]],['cold',[[3.0,6.7,-.9],[.55,6.7,-.9],[.55,5.75,-.9],[.55,5.75,-1.95]]],
+   ['cold',[[5.13,6.68,-.45],[5.8,6.68,-.45],[5.8,6.68,2.7],[5.95,6.55,3.6]]],
+   ['rain',[[11.35,7.5,5.2],[11.35,-.7,5.1],[10.95,-.15,4.5],[10.95,-.15,-2.75],[6,-1.8,-3.7],[-1.8,-3.9,-4.6]]],['rain',[[4.85,7.5,5.2],[4.85,-.7,5.1],[5.9,-.13,4.5],[5.9,-.13,-2.9],[5.4,-1.95,-3.7]]],
+   ['rain',[[-2.0,-3.3,-4.7],[.2,-.4,-3.1],[.36,4.7,-2.95],[.36,4.7,-.7],[.36,5.6,-.7],[.36,5.6,.6]]],['rain',[[.36,4.7,-.7],[2.7,4.72,-.7],[2.7,4.62,-2.1]]],['rain',[[2.7,4.72,-.7],[3.35,4.75,-.7],[3.35,6.5,-.7],[3.35,6.5,-2.0]]],['rain',[[3.35,6.5,-.7],[5.65,6.55,-.7],[5.65,6.55,2.66],[7.6,6.5,2.66],[7.6,6.3,3.2]]],
    ['tap',[[1.0,4.1,-.72],[1.0,4.1,-.3],[1.0,3.0,-.3],[.55,3.0,-.3],[.55,3.0,.9]]],['tap',[[1.0,4.1,-.3],[1.0,6.5,-.38],[1.52,6.5,-.38],[1.52,6.5,.85]]],
    ['tap',[[1.0,5.55,-.36],[.5,5.55,-.6],[.5,5.55,-1.95]]],['tap',[[1.0,6.5,-.38],[2.2,6.55,-.55],[2.2,6.55,-.75]]],['tap',[[2.2,6.55,-.55],[4.95,6.6,-.52],[4.95,6.6,-1.9]]],['tap',[[4.25,6.6,-.52],[4.25,6.6,-1.9]]],
    ['drain',[[.75,3.05,.8],[.75,3.35,-.15],[.44,3.75,-.2],[.44,4.8,-2.9],[2.6,4.8,-2.92]]],['drain',[[1.6,6.4,.75],[1.35,6.35,-.2],[1.35,4.85,-2.9]]],
    ['drain',[[4.7,6.3,-2.1],[4.7,5.6,-2.88],[3.35,5.6,-2.9],[2.6,4.8,-2.92]]],['drain',[[2.6,4.55,-2.25],[2.6,4.8,-2.9]]],['drain',[[.9,5.6,-2.7],[.9,4.85,-2.9]]],['drain',[[7.6,6.2,2.9],[7.0,6.6,2.65],[5.45,6.6,2.65],[5.45,6.55,-2.88],[4.7,5.6,-2.88]]],
    ['drain',[[2.6,4.8,-2.92],[2.6,0,-3.1],[2.6,-3.5,-4.3]]]],
-  steps:[['Water comes in',[3.0,7.3,-1.3],'From the mains or your well, still to be decided. The entry point here is assumed.',[5.2,9.6,1.8]],
+  steps:[['Well',[9.4,9.3,-.2],'An electric pump for every day, a hand pump on top for a long crisis. The place of the well is assumed.',[13.2,13.4,2.6]],
+   ['Pressure tank and filter',[9.95,6.2,-2.1],'Under the stair landing. Keeps the pressure steady. Have the water tested before choosing the filter.',[7.4,5.5,-1.2]],
+   ['Rainwater tank',[-2.7,-3.8,-4.9],'About 5 m³ under the lower garden, filled from both gutters. When it runs dry, it is topped up from the well through an open gap, so the waters never mix.',[-7.4,-9.4,-.6]],
    ['Tank makes hot water',[.875,4.1,-1.2],'Cold water goes in at the bottom. Hot water leaves at the top for the taps.',[3.6,4.6,-1.2]],
-   ['Washing machine',[2.58,4.1,-2.35],'Next to the tank, on the bathroom wall: water and drain are already there.',[4.2,2.2,-1.1]],
+   ['Washing machine',[2.58,4.1,-2.35],'Next to the tank, on the bathroom wall. Runs on rainwater, which is soft and needs less detergent.',[4.2,2.2,-1.1]],
    ['Cellar bathroom',[2.2,6.3,-1.6],'Tub, shower, toilet and two basins.',[5.1,5.1,-1.1]],
    ['Kitchen',[.6,3.05,1.0],'The sink is almost above the tank, so hot water arrives quickly.',[3.2,3.4,1.7]],
    ['Bathroom on the ground floor',[1.6,6.4,.95],'Right above the cellar bathroom, so the pipes stay short.',[3.4,4.4,2.1]],
-   ['Toilet on the top floor',[7.6,6.2,3.4],'The furthest point. Basin with cold water only, as drawn.',[5.2,4.4,4.9]],
+   ['Toilet on the top floor',[7.6,6.2,3.4],'The furthest point. Toilet on rainwater, basin with cold well water only, as drawn.',[5.2,4.4,4.9]],
    ['Drain',[2.6,-1.6,-3.65],'Everything leaves under the cellar floor, downhill. Sewer or septic tank is still open.',[6.2,-6,-1.6]]]},
  power:{t:'Electricity',eye:[-2.8,20,5.4],at:[5.6,3.6,.2],intro:'The roof tiles make power. The inverter sends it to the house first, then to the battery, then to the tank as heat.',
   lines:[['sun',[[11.0,6.8,roofZ(11)],[11.0,-.3,roofZ(11)],[9.6,-.3,roofZ(9.6)],[9.6,6.8,roofZ(9.6)],[8.4,6.8,roofZ(8.4)],[8.4,-.3,roofZ(8.4)],[8.1,-.3,roofZ(8.1)],[5.6,-.3,roofZ(5.6)]]],
@@ -194,28 +204,69 @@ const SYS={
    ['back2',[[5.4,1.14,-1.1],[5.4,1.42,-1.1],[5.4,1.42,-.4],[5.4,4.38,-.4],[1.3,4.38,-.4],[1.24,4.45,-.95]]],['back2',[[5.4,4.38,-.4],[5.4,4.38,-.2],[.7,4.55,-.2],[.7,4.55,1.2]]],
    ['back2',[[5.4,3.4,-.4],[5.62,3.4,-.1],[5.62,3.4,2.45],[3.3,3.4,2.45],[3.3,3.4,2.2]]],['back2',[[5.62,3.4,2.45],[8.2,2.4,2.45],[8.2,2.4,2.2]]],['back2',[[5.62,3.4,2.45],[5.62,3.4,5.0],[8.1,2.4,5.3],[8.1,2.4,4.9]]],['back2',[[5.4,1.42,-.6],[5.45,1.81,-.6],[5.45,1.81,-1.1]]],
    ['ac',[[5.44,1.55,-.85],[5.44,1.55,-.3],[.6,1.4,-.3],[.6,1.4,.9]]],['ac',[[5.44,1.55,-.5],[5.3,4.3,-.5],[2.7,4.35,-.5],[2.7,4.5,-2.0]]],['ac',[[2.7,4.35,-.5],[1.35,4.2,-.5],[1.35,4.1,-1.8],[.9,4.1,-1.8]]],
+   ['ac',[[5.44,1.55,-.3],[5.75,3.5,-.3],[6.9,4.6,-.25],[10.65,4.7,-.25],[10.65,5.9,-.25],[11.3,5.95,-.25]]],['back2',[[5.4,4.38,-.4],[5.75,6.6,-.35],[9.4,6.65,-.35],[9.4,9.3,-.5],[9.4,9.3,-1.5]]],
    ['grid',[[5.3,9.0,-1.0],[5.3,6.8,-1.0],[5.5,6.7,-.25],[5.5,1.6,-.25],[5.5,1.6,-.85]]],
    ['gen',[[8.65,-4.6,-4.05],[6.6,-1.5,-3.3],[5.7,-.1,-2.6],[5.7,-.1,-1.5],[5.47,.3,-1.5],[5.47,.75,-1.2]]]],
   steps:[['Solar tiles',[6.4,3.2,roofZ(6.4)],'Both roof slopes. 18 to 26 kWh a day in June, only about 2 in December.',[-1.5,1.5,8.6]],
    ['Inverter',[5.35,.92,-1.05],'The brain. Turns solar power into house power and decides where it goes. Needs a backup function and a generator input.',[3.3,2.1,-1.1]],
    ['Battery, 22 kWh',[5.3,1.15,-2.0],'About 3.7 days without sun in normal use, about 10 days for the most important things.',[3.3,2.3,-1.3]],
-   ['Backup circuit',[5.62,3.4,1.2],'Fireplace pump, fridge, lights and router keep running when the grid fails.',[2.6,6.0,1.7]],
-   ['Normal circuit',[.7,1.4,1.0],'Hob, washing machine and other big users. Off in a power cut.',[3.4,2.6,1.7]],
+   ['Backup circuit',[5.62,3.4,1.2],'Fireplace pump, well pump, ventilation, fridge, lights and router keep running when the grid fails.',[2.6,6.0,1.7]],
+   ['Normal circuit',[.7,1.4,1.0],'Heat pump, hob, washing machine and other big users. Off in a power cut, so the battery lasts.',[3.4,2.6,1.7]],
    ['Spare sun heats the tank',[.95,4.1,-1.8],'When the battery is full, an electric element in the tank stores the rest as hot water.',[3.6,4.6,-1.2]],
    ['Grid',[5.3,7.6,-1.0],'Fills the gaps, above all in winter. The entry point here is assumed.',[7.6,10.2,1.8]],
    ['Generator',[8.65,-4.75,-3.7],'Charges the battery through the inverter in a long power cut. Only outdoors, far from windows and doors: the exhaust can kill.',[11.5,-7.5,-1.0]]]}};
+// back and forth pipe inside a rectangle of floor, about 30 cm apart (closer in reality)
+const snake=(x0,y0,x1,y1,z,d=.3)=>{const p=[],n=Math.round((y1-y0)/d);for(let i=0;i<=n;i++){const y=y0+(y1-y0)*i/n;p.push(...(i%2?[[x1,y,z],[x0,y,z]]:[[x0,y,z],[x1,y,z]]))}return['loop',p]};
+SYS.floors={t:'Warm floors',eye:[-3.4,13.5,5.6],at:[5.2,3.2,.1],intro:'All three floors get heating pipes. The water is only about 30 to 40 °C, separate from the tap water. In summer the same pipes can cool the floors gently.',
+  lines:[['feed',[[.95,4.2,-1.0],[1.55,4.3,-1.0],[1.55,4.3,-.65],[5.35,4.3,-.65],[5.35,4.3,-2.5]]],['feed',[[5.35,4.3,-.65],[5.62,4.2,-.65],[5.62,4.2,.45]]],['feed',[[5.62,4.2,.45],[5.62,4.2,3.25]]],
+   ['back',[[5.5,4.4,3.15],[5.5,4.4,-.8],[1.65,4.4,-.8],[1.65,4.4,-2.6],[.95,4.2,-2.6]]],
+   snake(1.35,1.3,5.0,3.8,-2.78),snake(1.5,4.95,5.3,6.2,-2.78,.2),snake(5.95,.5,10.2,3.35,-2.78),snake(5.9,3.85,6.7,6.4,-2.78),
+   snake(1.3,.6,5.2,4.5,.02),snake(5.8,.6,10.2,3.7,.02),snake(2.6,5.15,7.3,6.45,.02),snake(.65,5.1,2.2,6.1,.02,.2),
+   snake(5.95,.6,10.2,4.3,2.82),snake(5.9,4.85,7.3,5.55,2.82)],
+  steps:[['Mixing valve and pump',[1.55,4.3,-.85],'The tank can reach 80 °C. The valve mixes it down to 30 to 40 °C, and a safety switch stops the pump if it gets too hot.',[3.6,3.4,-1.0]],
+   ['Distributor on each floor',[5.55,4.3,.5],'One small box per floor. Every room has its own loop and its own temperature.',[3.2,5.9,1.6]],
+   ['Bathrooms',[3.4,5.6,-2.7],'Pipes closer together, up to 33 °C on the floor. An electric towel rail gives quick heat.',[1.6,6.2,-1.0]],
+   ['Cellar',[8.1,2.0,-2.75],'Pipes in the concrete floor. Thick insulation goes below, or you heat the ground.',[6.2,3.3,-1.1]],
+   ['Ground floor',[3.2,2.5,.05],'Needs thin panels with metal plates under the wood, 3 to 5 cm. Choose wood approved for floor heating, and no thick rugs.',[.8,4.6,2.0]],
+   ['Top floor',[8.1,2.4,2.85],'Same dry panels. Lay the pipes now, even if you rarely heat here.',[6.0,4.3,4.8]]]};
+SYS.air={t:'Fresh air',eye:[-1.6,14.6,4.6],at:[6.0,3.2,.5],intro:'Used air warms the fresh air on its way out. The rooms get fresh air all day without open windows, and most of the heat stays in the house.',
+  lines:[['fresh',[[11.2,3.1,-.25],[10.6,3.1,-.25],[10.6,4.75,-.3],[10.2,4.9,-1.0],[10.2,5.0,-1.75]]],['out',[[9.8,5.3,-1.75],[9.8,5.3,-1.5],[10.62,5.0,-1.0],[10.62,5.0,-.1],[11.2,5.0,-.1]]],
+   ['warm',[[10.0,4.95,-1.75],[9.9,4.58,-1.4],[9.9,4.58,-.4],[8.3,4.2,-.4],[8.3,3.2,-.45]]],['warm',[[8.3,4.2,-.4],[8.0,3.4,-.2],[9.9,.7,-.2],[9.9,.7,.06]]],['warm',[[8.3,4.2,-.4],[6.6,3.4,-.2],[5.0,.8,-.2],[4.2,.7,-.2],[4.2,.7,.06]]],['warm',[[8.3,4.2,-.4],[7.62,4.65,-.3],[7.62,4.65,2.95],[7.62,4.4,3.1]]],
+   ['used',[[1.2,3.2,2.3],[1.2,4.9,2.4],[2.35,4.9,2.4],[2.35,4.9,-.35],[6.9,4.72,-.35],[9.7,4.75,-.5],[9.7,5.1,-1.75]]],['used',[[1.2,6.0,2.3],[1.2,4.9,2.4]]],['used',[[3.0,5.8,-.45],[3.0,4.8,-.35]]],['used',[[6.8,6.2,5.0],[5.75,6.4,5.0],[5.75,6.4,-.35],[5.75,4.8,-.35]]],
+   ['fresh',[[11.2,4.3,-.12],[9.4,4.3,-.12],[9.1,4.2,.2]]]],
+  steps:[['Ventilation unit',[10.0,5.1,-2.2],'Under the stair landing in the cellar. Passes about 80 % of the heat from the used air to the fresh air. Change the filters twice a year.',[7.4,5.6,-1.2]],
+   ['Fresh air in',[11.15,3.1,-.25],'On the east wall, away from the used air outlet, chimney and generator.',[14.4,1.4,1.4]],
+   ['Bedrooms and living room',[8.3,3.2,-.45],'Fresh, warmed air comes in here, quietly and without a draught.',[6.2,1.0,-1.0]],
+   ['Kitchen, bathrooms, toilet',[1.2,5.5,2.35],'Damp and smells are taken out here. The cooker hood should only filter and return air, not blow it outside.',[4.6,3.6,1.5]],
+   ['Top floor',[7.62,4.4,3.1],'Supply through the wall beside the chimney.',[6.1,1.6,4.4]],
+   ['Own air for the fireplace',[10.2,4.3,-.12],'The fire gets its air directly from outside. So the fans can never pull smoke into the room.',[7.0,1.6,1.7]]]};
+SYS.smart={t:'Smart, safe',eye:[-3.6,13.8,5.0],at:[5.0,3.2,.5],intro:'Everything runs on a small box in the house and works without internet. Lights and heating also keep their normal switches.',
+  lines:[['wire',[[5.45,1.81,-1.1],[5.62,1.9,-.3],[5.62,1.9,4.9],[8.1,1.5,5.2]]],['wire',[[5.62,1.9,-.3],[8.0,1.9,-.35]]],['wire',[[5.62,1.9,2.4],[8.4,1.9,2.4]]],['wire',[[5.62,1.9,-.3],[5.62,5.6,-.3],[5.0,5.8,2.4]]],['wire',[[5.62,5.6,-.3],[9.6,6.6,-.3],[9.75,6.6,-.85]]],['wire',[[5.62,4.6,-.3],[1.4,4.6,-.4],[1.4,4.6,-2.7]]],
+   ['empty',[[5.3,1.5,-.3],[5.9,.25,-.3],[5.9,.25,5.2]]],['empty',[[5.3,1.5,-.3],[5.5,.2,-.5],[5.5,-.2,-2.9],[4.0,-4.5,-4.2]]],['empty',[[5.3,1.5,-.3],[5.75,6.5,-.3],[5.75,7.4,-.9],[7.2,10.2,-.6]]],
+   ['earth',[[8.1,-.7,7.4],[8.1,-.75,6.75],[11.3,-.75,5.25],[11.1,-.2,4.6],[11.1,-.2,-2.8],[11.6,-.9,-3.3]]],['earth',[[8.1,-.75,6.75],[8.1,7.75,6.75],[4.85,7.75,5.2],[4.95,7.15,4.6],[4.95,7.15,-.7]]]],
+  steps:[['Smart home box',[5.45,1.81,-1.15],'Beside the router in the workshop, on the battery circuit. Starts the heating before you arrive.',[3.3,2.8,-1.0]],
+   ['Water shut-off',[9.75,6.6,-.85],'One motor valve on the main pipe. Any leak sensor closes it, also when nobody is there.',[7.4,5.5,-.9]],
+   ['Leak sensors',[1.4,4.6,-2.7],'Tank, washing machine, kitchen and all three bathrooms and toilets.',[3.7,3.0,-1.3]],
+   ['Smoke and carbon monoxide alarms',[8.4,1.9,2.4],'One on each floor, all linked: if one sounds, all sound. They also stop the ventilation.',[6.2,3.6,1.4]],
+   ['Frost alarm',[1.15,2.6,-1.4],'Warns you below 8 °C and closes the water main. Pipes at the cold walls get their own sensor.',[3.8,3.4,-1.2]],
+   ['Outside blinds',[5.35,2.6,4.0],'Most useful on the terrace door upstairs, which gets the afternoon sun. The kitchen window already has shutters.',[1.6,5.2,5.0]],
+   ['Lightning and surge protection',[8.1,-.75,6.75],'From ridge and antenna straight into the ground. Surge protection sits in the fuse box.',[13.5,-6.5,8.0]],
+   ['Empty conduits',[7.2,10.2,-.5],'To the roof, garden and parking place. A car charger later is then easy.',[11.6,13.6,2.6]]]};
 // main equipment, drawn as solid shapes: [x0,y0,z0,x1,y1,z1]
-const BOX={heat:[[8.33,3.95,0,9.63,4.6,1.45],[.45,3.69,-2.72,1.3,4.54,-.74],[1.15,4.4,-1.18,1.3,4.55,-.92]],water:[[.45,3.69,-2.72,1.3,4.54,-.74],[2.28,3.99,-2.78,2.88,4.56,-1.93]],
- power:[[5.3,.7,-1.3,5.49,1.14,-.82],[5.21,.5,-2.8,5.49,1.11,-1.57],[5.21,1.15,-2.8,5.49,1.76,-1.57],[5.38,1.32,-1.35,5.49,1.62,-.85],[.45,3.69,-2.72,1.3,4.54,-.74],[8.3,-5.0,-4.28,9.0,-4.5,-3.75]]};
+const BOX={floors:[[.45,3.69,-2.72,1.3,4.54,-.74],[5.3,4.1,-2.55,5.5,4.5,-1.95],[5.46,4.05,.25,5.72,4.5,.85],[5.46,4.05,3.05,5.72,4.5,3.55]],
+ air:[[9.6,4.75,-2.75,10.35,5.45,-1.75],[8.33,3.95,0,9.63,4.6,1.45]],
+ smart:[[5.38,1.7,-1.25,5.5,1.95,-1.05],[9.68,6.52,-.95,9.82,6.68,-.75],[7.9,1.8,-.42,8.1,2.0,-.32],[8.3,1.8,2.36,8.5,2.0,2.46],[8.0,1.4,5.2,8.2,1.6,5.3],[4.9,5.7,2.36,5.1,5.9,2.46],[1.35,4.5,-2.79,1.5,4.62,-2.74],[2.5,3.85,-2.79,2.65,3.97,-2.74],[4.7,6.0,-2.79,4.85,6.12,-2.74],[.7,3.0,.02,.85,3.12,.07],[1.5,6.0,.02,1.65,6.12,.07],[7.4,6.0,2.82,7.55,6.12,2.87],[5.33,1.6,2.82,5.4,3.6,4.9]],
+ heat:[[11.25,5.55,-.8,11.7,6.68,-.05],[8.33,3.95,0,9.63,4.6,1.45],[.45,3.69,-2.72,1.3,4.54,-.74],[1.15,4.4,-1.18,1.3,4.55,-.92]],water:[[9.65,5.95,-2.78,10.2,6.5,-1.95],[9.1,9.0,-.5,9.7,9.6,.15],[-3.7,-4.7,-6.0,-1.8,-3.0,-4.3],[.45,3.69,-2.72,1.3,4.54,-.74],[2.28,3.99,-2.78,2.88,4.56,-1.93]],
+ power:[[11.25,5.55,-.8,11.7,6.68,-.05],[9.1,9.0,-.5,9.7,9.6,.15],[5.3,.7,-1.3,5.49,1.14,-.82],[5.21,.5,-2.8,5.49,1.11,-1.57],[5.21,1.15,-2.8,5.49,1.76,-1.57],[5.38,1.32,-1.35,5.49,1.62,-.85],[.45,3.69,-2.72,1.3,4.54,-.74],[8.3,-5.0,-4.28,9.0,-4.5,-3.75]]};
 const sysG={},marks=$('#marks'),P3=(x,y,z)=>new THREE.Vector3(x,z,y-7);let cur=null,ghost=true,flow=[];
 function sysBuild(k){if(sysG[k])return sysG[k];const g=new THREE.Group,s=SYS[k];g.userData.flow=[];
-  for(const [c,pts] of s.lines){const path=new THREE.CurvePath,v=pts.map(p=>P3(...p)),r=c==='drain'?.045:.026,q=v.map(p=>p.clone());
+  for(const [c,pts] of s.lines){const path=new THREE.CurvePath,v=pts.map(p=>P3(...p)),A='fresh warm used out'.includes(c),r=c==='drain'?.045:A?.055:c==='loop'?.016:.026,q=v.map(p=>p.clone());
     // straight runs with small rounded corners
     let a=q[0];for(let i=1;i<q.length;i++){if(i===q.length-1){path.add(new THREE.LineCurve3(a,q[i]));break}
       const d0=q[i].distanceTo(a),d1=q[i].distanceTo(q[i+1]),m=Math.min(.12,d0*.45,d1*.45),p=q[i].clone().lerp(a,m/d0),n=q[i].clone().lerp(q[i+1],m/d1);path.add(new THREE.LineCurve3(a,p));path.add(new THREE.QuadraticBezierCurve3(p,q[i],n));a=n}
     const len=path.getLength(),m=new THREE.MeshBasicMaterial({color:COL[c][0],depthTest:false,transparent:true,opacity:.8,toneMapped:false,fog:false});
-    const t=new THREE.Mesh(new THREE.TubeGeometry(path,Math.min(400,Math.ceil(len*14)),r,6),m);t.renderOrder=20;g.add(t);
-    const n=Math.max(1,Math.round(len/.8)),b=new THREE.InstancedMesh(new THREE.SphereGeometry(r*2,10,8),new THREE.MeshBasicMaterial({color:COL[c][0],depthTest:false,transparent:true,toneMapped:false,fog:false}),n);b.renderOrder=21;b.frustumCulled=false;g.add(b);
+    const t=new THREE.Mesh(new THREE.TubeGeometry(path,Math.min(1400,Math.ceil(len*14)),r,6),m);t.renderOrder=20;g.add(t);
+    const n=Math.max(1,Math.round(len/(c==='loop'?2:.8))),b=new THREE.InstancedMesh(new THREE.SphereGeometry(c==='loop'?.04:A?.085:r*2,10,8),new THREE.MeshBasicMaterial({color:COL[c][0],depthTest:false,transparent:true,toneMapped:false,fog:false}),n);b.renderOrder=21;b.frustumCulled=false;g.add(b);
     g.userData.flow.push({b,path,len,n})}
   for(const [a,b,c,d,e,f] of BOX[k]){const o=new THREE.Group,q=new THREE.BoxGeometry(d-a,f-c,e-b),m=new THREE.Mesh(q,new THREE.MeshBasicMaterial({color:0xf6efdd,transparent:true,opacity:.3,depthTest:false,toneMapped:false,fog:false})),l=new THREE.LineSegments(new THREE.EdgesGeometry(q),new THREE.LineBasicMaterial({color:0xf6efdd,transparent:true,opacity:.95,depthTest:false,toneMapped:false,fog:false}));
     m.renderOrder=18;l.renderOrder=19;o.add(m,l);o.position.set((a+d)/2,(c+f)/2,(b+e)/2-7);g.add(o)}
@@ -245,7 +296,7 @@ $('#sb').onclick=()=>sysOpen(cur?null:'heat');
 $('#solid').onclick=e=>{ghost=!ghost;e.currentTarget.setAttribute('aria-pressed',ghost);sysOpen(cur,false)};
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches,mx=new THREE.Matrix4,pv=new THREE.Vector3;
 function sysFrame(t){if(!cur)return;const tm=still?0:t/1000*.55;
-  for(const f of sysG[cur].userData.flow){for(let i=0;i<f.n;i++){f.path.getPointAt(((i*f.len/f.n+tm)%f.len)/f.len,pv);f.b.setMatrixAt(i,mx.makeTranslation(pv.x,pv.y,pv.z))}f.b.instanceMatrix.needsUpdate=true}
+  for(const f of sysG[cur].userData.flow){for(let i=0;i<f.n;i++){f.path.getPoint(((i*f.len/f.n+tm)%f.len)/f.len,pv);f.b.setMatrixAt(i,mx.makeTranslation(pv.x,pv.y,pv.z))}f.b.instanceMatrix.needsUpdate=true}
   cam.updateMatrixWorld();[...marks.children].forEach((m,i)=>{pv.copy(P3(...SYS[cur].steps[i][1])).project(cam);const ok=pv.z<1&&Math.abs(pv.x)<1.05&&Math.abs(pv.y)<1.05;m.style.visibility=ok?'':'hidden';m.style.transform=`translate(${((pv.x+1)/2*innerWidth-15).toFixed(1)}px,${((1-pv.y)/2*innerHeight-15).toFixed(1)}px)`})}
 
 addEventListener('keydown',e=>{key[e.code]=1;if(e.code==='KeyF')setWalk(!walk);if(e.code==='KeyR')go(0);if(['Space','ArrowUp','ArrowDown'].includes(e.code)&&e.target===cv)e.preventDefault()});
