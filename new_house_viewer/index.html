@@ -157,22 +157,24 @@ PL.forEach((p,i)=>{const b=document.createElement('button');b.textContent=p[0];b
 const COL={hot:['#ff4a32','Hot, from the fire'],back:['#4d9dff','Cooled water, going back'],safe:['#ffffff','Emergency cooling'],
   cold:['#35c8e8','Cold water'],tap:['#ff8a2a','Hot water to the taps'],drain:['#a98d63','Waste water'],
   sun:['#ffd21f','Solar power'],bat:['#5fe070','Battery'],back2:['#ff7ad9','Backup circuit, works in a power cut'],ac:['#b9a4ff','Normal circuit'],grid:['#ffffff','Grid'],gen:['#ff8a2a','Generator'],
-  hp:['#ffb52e','Hot, from the heat pump'],feed:['#ff6a4a','Warm water to the floors'],loop:['#ffb27a','Pipes in the floor'],
+  hp:['#ffb52e','Heat pump pipes, to warm or cool the room air'],feed:['#ff6a4a','Warm water to the floors'],loop:['#ffb27a','Pipes in the floor'],
   rain:['#7fe0a0','Rainwater'],fresh:['#5cc8ff','Fresh air from outside'],warm:['#8df08a','Fresh air, warmed, to the rooms'],used:['#ffb052','Used air from the rooms'],out:['#b7b7b7','Used air to outside'],
   wire:['#8fd0ff','Data and sensors'],empty:['#d9b3ff','Empty conduits for later'],earth:['#ffe14d','Lightning protection']};
 const roofZ=x=>6.72-.466*Math.abs(x-8.1);
 const SYS={
- heat:{t:'Heating',eye:[1.2,14.6,2.6],at:[5.6,2.6,-.5],intro:'Two sources fill the 500 litre tank: the heat pump does the daily work, the fire helps on cold days and in power cuts. The tank then feeds the floors and the taps.',
+ heat:{t:'Heating',eye:[1.2,14.6,2.6],at:[5.6,2.6,-.5],intro:'Two separate systems. The heat pump warms or cools the room air quickly. The fire warms the living room and fills the 500 litre tank for hot water and warm floors.',
   lines:[['hot',[[8.75,4.25,1.15],[8.65,4.5,1.0],[8.65,4.5,-.42],[1.22,4.5,-.42],[1.22,4.5,-1.35],[.95,4.2,-1.35]]],
    ['back',[[.95,4.2,-2.4],[1.42,4.5,-2.4],[1.42,4.5,-.56],[8.95,4.5,-.56],[8.95,4.5,.9],[8.95,4.25,1.05]]],
-   ['hp',[[11.3,6.35,-.3],[10.6,6.62,-.3],[5.75,6.62,-.3],[5.5,4.75,-.3],[1.6,4.75,-.3],[1.6,4.4,-1.55],[.95,4.0,-1.55]]],
-   ['back',[[.95,4.0,-2.55],[1.75,4.4,-2.55],[1.75,4.85,-.45],[5.4,4.85,-.45],[5.65,6.5,-.45],[10.6,6.5,-.45],[11.3,6.15,-.45]]],
+   ['hp',[[11.3,5.75,-.4],[10.95,5.7,-.32],[10.95,3.3,-.32],[10.95,3.3,.25],[10.3,3.3,.25]]],['hp',[[10.95,3.3,-.32],[10.95,2.85,-.32],[10.95,2.85,3.05],[10.3,2.85,3.05]]],['hp',[[10.95,3.3,-.32],[10.95,3.0,-.6],[10.3,3.0,-.6]]],
    ['safe',[[9.15,4.3,1.2],[9.95,4.55,1.2],[9.95,4.62,-.35],[5.45,4.62,-.35],[5.45,4.75,-2.75]]]],
-  steps:[['Heat pump, about 6 kW',[11.48,6.1,-.35],'Takes heat from the outside air. Stands on the east side, away from the cellar door and windows, because its gas (propane) is heavier than air.',[14.6,9.2,1.6]],
+  steps:[['Heat pump outside',[11.43,6.1,-.35],'One quiet unit for all rooms, on the east side by the stairs, away from the bedrooms. No water inside, so nothing freezes in a power cut.',[14.6,9.2,1.6]],
+   ['Living room unit',[10.28,3.3,.35],'Low unit beside the sofa, can hide behind wooden slats. Warms or cools the whole open ground floor. The plant moves.',[7.2,3.6,1.6]],
+   ['Top floor unit',[10.28,2.85,3.15],'Low unit under the east window. The most important one for cool nights in summer.',[7.0,1.6,4.5]],
+   ['Cellar unit, recommended',[10.3,3.0,-.6],'High on the bedroom wall. Keeps the cellar frost free while you are away, where the tank and water pipes are.',[7.0,1.2,-1.1]],
    ['Fireplace',[8.98,4.0,1.15],'A heat exchanger above the fire warms water. The rest of the heat goes into the room.',[6.2,5.9,1.7]],
-   ['Pipes under the cellar ceiling',[4.9,4.5,-.5],'About 10 m, insulated, in a wooden casing. Red and yellow go to the tank, blue comes back.',[4.6,6.2,-1.1]],
+   ['Pipes under the cellar ceiling',[4.9,4.5,-.5],'About 10 m, insulated, in a wooden casing. Red goes to the tank, blue comes back.',[4.6,6.2,-1.1]],
    ['Pump',[1.22,4.45,-1.0],'Hot water rises, but the tank is below the fire. So a pump pushes it down. It runs on the battery circuit.',[3.6,4.9,-1.0]],
-   ['500 litre tank',[.875,4.1,-1.8],'Stores about 29 kWh of heat, makes the hot water for the taps and feeds the floors.',[3.6,4.6,-1.2]],
+   ['500 litre tank',[.875,4.1,-1.8],'Stores about 29 kWh. Heated by the fire and spare solar, with an electric element as backup. Makes the hot water and feeds the warm floors.',[3.6,4.6,-1.2]],
    ['Emergency cooling',[9.95,4.6,.4],'If the pump stops, a valve opens by itself. Well water cools the fireplace and runs to the drain. So the well pump must be on the battery circuit too.',[6.6,5.6,1.7]]]},
  water:{t:'Water',eye:[-7.4,8.6,3.0],at:[3.6,2.6,-.6],intro:'The well supplies drinking water and taps. Rainwater does toilets, washing machine and garden. The two never share a pipe.',
   lines:[['cold',[[9.4,9.3,-1.4],[9.9,7.2,-1.4],[9.9,6.2,-1.9]]],['cold',[[9.75,6.2,-1.9],[9.75,6.66,-.6],[5.13,6.68,-.6]]],['cold',[[5.13,6.68,-.6],[3.0,6.68,-.6],[3.0,6.75,-.45],[3.0,4.75,-.45],[.62,4.75,-.45],[.62,4.75,-2.55],[.8,4.3,-2.55]]],
@@ -217,18 +219,15 @@ const SYS={
    ['Generator',[8.65,-4.75,-3.7],'Charges the battery through the inverter in a long power cut. Only outdoors, far from windows and doors: the exhaust can kill.',[11.5,-7.5,-1.0]]]}};
 // back and forth pipe inside a rectangle of floor, about 30 cm apart (closer in reality)
 const snake=(x0,y0,x1,y1,z,d=.3)=>{const p=[],n=Math.round((y1-y0)/d);for(let i=0;i<=n;i++){const y=y0+(y1-y0)*i/n;p.push(...(i%2?[[x1,y,z],[x0,y,z]]:[[x0,y,z],[x1,y,z]]))}return['loop',p]};
-SYS.floors={t:'Warm floors',eye:[-3.4,13.5,5.6],at:[5.2,3.2,.1],intro:'All three floors get heating pipes. The water is only about 30 to 40 °C, separate from the tap water. In summer the same pipes can cool the floors gently.',
-  lines:[['feed',[[.95,4.2,-1.0],[1.55,4.3,-1.0],[1.55,4.3,-.65],[5.35,4.3,-.65],[5.35,4.3,-2.5]]],['feed',[[5.35,4.3,-.65],[5.62,4.2,-.65],[5.62,4.2,.45]]],['feed',[[5.62,4.2,.45],[5.62,4.2,3.25]]],
-   ['back',[[5.5,4.4,3.15],[5.5,4.4,-.8],[1.65,4.4,-.8],[1.65,4.4,-2.6],[.95,4.2,-2.6]]],
-   snake(1.35,1.3,5.0,3.8,-2.78),snake(1.5,4.95,5.3,6.2,-2.78,.2),snake(5.95,.5,10.2,3.35,-2.78),snake(5.9,3.85,6.7,6.4,-2.78),
-   snake(1.3,.6,5.2,4.5,.02),snake(5.8,.6,10.2,3.7,.02),snake(2.6,5.15,7.3,6.45,.02),snake(.65,5.1,2.2,6.1,.02,.2),
-   snake(5.95,.6,10.2,4.3,2.82),snake(5.9,4.85,7.3,5.55,2.82)],
+SYS.floors={t:'Warm floors',eye:[-2.6,12.6,2.6],at:[4.8,3.4,-1.3],intro:'Warm floors only where they help most: the cellar and both bathrooms. The water comes from the tank at about 30 to 40 °C, in its own closed pipes.',
+  lines:[['feed',[[.95,4.2,-1.0],[1.55,4.3,-1.0],[1.55,4.3,-.65],[5.35,4.3,-.65],[5.35,4.3,-2.5]]],['feed',[[5.35,4.4,-2.1],[5.35,4.75,-.55],[2.1,4.95,-.4],[2.1,5.05,.0]]],
+   ['back',[[5.5,4.4,-2.5],[5.5,4.4,-.8],[1.65,4.4,-.8],[1.65,4.4,-2.6],[.95,4.2,-2.6]]],['back',[[1.0,6.1,.0],[1.0,6.2,-.5],[5.42,4.85,-.68],[5.42,4.45,-2.1]]],
+   snake(1.35,1.3,5.0,3.8,-2.78),snake(1.5,4.95,5.3,6.2,-2.78,.2),snake(5.95,.5,10.2,3.35,-2.78),snake(5.9,3.85,6.7,6.4,-2.78),snake(.65,5.1,2.2,6.1,.02,.2)],
   steps:[['Mixing valve and pump',[1.55,4.3,-.85],'The tank can reach 80 °C. The valve mixes it down to 30 to 40 °C, and a safety switch stops the pump if it gets too hot.',[3.6,3.4,-1.0]],
-   ['Distributor on each floor',[5.55,4.3,.5],'One small box per floor. Every room has its own loop and its own temperature.',[3.2,5.9,1.6]],
-   ['Bathrooms',[3.4,5.6,-2.7],'Pipes closer together, up to 33 °C on the floor. An electric towel rail gives quick heat.',[1.6,6.2,-1.0]],
-   ['Cellar',[8.1,2.0,-2.75],'Pipes in the concrete floor. Thick insulation goes below, or you heat the ground.',[6.2,3.3,-1.1]],
-   ['Ground floor',[3.2,2.5,.05],'Needs thin panels with metal plates under the wood, 3 to 5 cm. Choose wood approved for floor heating, and no thick rugs.',[.8,4.6,2.0]],
-   ['Top floor',[8.1,2.4,2.85],'Same dry panels. Lay the pipes now, even if you rarely heat here.',[6.0,4.3,4.8]]]};
+   ['Distributor',[5.4,4.3,-2.25],'One small box in the cellar for all five loops. Every room has its own temperature.',[3.2,2.8,-1.2]],
+   ['Cellar bathroom',[3.4,5.6,-2.7],'Pipes closer together, up to 33 °C on the floor. An electric towel rail gives quick heat.',[1.6,6.2,-1.0]],
+   ['Bathroom on the ground floor',[1.4,5.6,.05],'One short loop, fed from the cellar right below. Also with an electric towel rail.',[3.6,4.3,2.2]],
+   ['Bedroom, workshop and hall',[8.1,2.0,-2.75],'Pipes in the concrete floor. Thick insulation goes below, or you heat the ground. A full tank lasts most of a day.',[6.2,3.3,-1.1]]]};
 SYS.air={t:'Fresh air',eye:[-1.6,14.6,4.6],at:[6.0,3.2,.5],intro:'Used air warms the fresh air on its way out. The rooms get fresh air all day without open windows, and most of the heat stays in the house.',
   lines:[['fresh',[[11.2,3.1,-.25],[10.6,3.1,-.25],[10.6,4.75,-.3],[10.2,4.9,-1.0],[10.2,5.0,-1.75]]],['out',[[9.8,5.3,-1.75],[9.8,5.3,-1.5],[10.62,5.0,-1.0],[10.62,5.0,-.1],[11.2,5.0,-.1]]],
    ['warm',[[10.0,4.95,-1.75],[9.9,4.58,-1.4],[9.9,4.58,-.4],[8.3,4.2,-.4],[8.3,3.2,-.45]]],['warm',[[8.3,4.2,-.4],[8.0,3.4,-.2],[9.9,.7,-.2],[9.9,.7,.06]]],['warm',[[8.3,4.2,-.4],[6.6,3.4,-.2],[5.0,.8,-.2],[4.2,.7,-.2],[4.2,.7,.06]]],['warm',[[8.3,4.2,-.4],[7.62,4.65,-.3],[7.62,4.65,2.95],[7.62,4.4,3.1]]],
@@ -244,7 +243,7 @@ SYS.smart={t:'Smart, safe',eye:[-3.6,13.8,5.0],at:[5.0,3.2,.5],intro:'Everything
   lines:[['wire',[[5.45,1.81,-1.1],[5.62,1.9,-.3],[5.62,1.9,4.9],[8.1,1.5,5.2]]],['wire',[[5.62,1.9,-.3],[8.0,1.9,-.35]]],['wire',[[5.62,1.9,2.4],[8.4,1.9,2.4]]],['wire',[[5.62,1.9,-.3],[5.62,5.6,-.3],[5.0,5.8,2.4]]],['wire',[[5.62,5.6,-.3],[9.6,6.6,-.3],[9.75,6.6,-.85]]],['wire',[[5.62,4.6,-.3],[1.4,4.6,-.4],[1.4,4.6,-2.7]]],
    ['empty',[[5.3,1.5,-.3],[5.9,.25,-.3],[5.9,.25,5.2]]],['empty',[[5.3,1.5,-.3],[5.5,.2,-.5],[5.5,-.2,-2.9],[4.0,-4.5,-4.2]]],['empty',[[5.3,1.5,-.3],[5.75,6.5,-.3],[5.75,7.4,-.9],[7.2,10.2,-.6]]],
    ['earth',[[8.1,-.7,7.4],[8.1,-.75,6.75],[11.3,-.75,5.25],[11.1,-.2,4.6],[11.1,-.2,-2.8],[11.6,-.9,-3.3]]],['earth',[[8.1,-.75,6.75],[8.1,7.75,6.75],[4.85,7.75,5.2],[4.95,7.15,4.6],[4.95,7.15,-.7]]]],
-  steps:[['Smart home box',[5.45,1.81,-1.15],'Beside the router in the workshop, on the battery circuit. Starts the heating before you arrive.',[3.3,2.8,-1.0]],
+  steps:[['Smart home box',[5.45,1.81,-1.15],'Beside the router in the workshop, on the battery circuit. Switches the heat pump on an hour or two before you arrive.',[3.3,2.8,-1.0]],
    ['Water shut-off',[9.75,6.6,-.85],'One motor valve on the main pipe. Any leak sensor closes it, also when nobody is there.',[7.4,5.5,-.9]],
    ['Leak sensors',[1.4,4.6,-2.7],'Tank, washing machine, kitchen and all three bathrooms and toilets.',[3.7,3.0,-1.3]],
    ['Smoke and carbon monoxide alarms',[8.4,1.9,2.4],'One on each floor, all linked: if one sounds, all sound. They also stop the ventilation.',[6.2,3.6,1.4]],
@@ -253,11 +252,11 @@ SYS.smart={t:'Smart, safe',eye:[-3.6,13.8,5.0],at:[5.0,3.2,.5],intro:'Everything
    ['Lightning and surge protection',[8.1,-.75,6.75],'From ridge and antenna straight into the ground. Surge protection sits in the fuse box.',[13.5,-6.5,8.0]],
    ['Empty conduits',[7.2,10.2,-.5],'To the roof, garden and parking place. A car charger later is then easy.',[11.6,13.6,2.6]]]};
 // main equipment, drawn as solid shapes: [x0,y0,z0,x1,y1,z1]
-const BOX={floors:[[.45,3.69,-2.72,1.3,4.54,-.74],[5.3,4.1,-2.55,5.5,4.5,-1.95],[5.46,4.05,.25,5.72,4.5,.85],[5.46,4.05,3.05,5.72,4.5,3.55]],
+const BOX={floors:[[.45,3.69,-2.72,1.3,4.54,-.74],[5.3,4.1,-2.55,5.5,4.5,-1.95]],
  air:[[9.6,4.75,-2.75,10.35,5.45,-1.75],[8.33,3.95,0,9.63,4.6,1.45]],
  smart:[[5.38,1.7,-1.25,5.5,1.95,-1.05],[9.68,6.52,-.95,9.82,6.68,-.75],[7.9,1.8,-.42,8.1,2.0,-.32],[8.3,1.8,2.36,8.5,2.0,2.46],[8.0,1.4,5.2,8.2,1.6,5.3],[4.9,5.7,2.36,5.1,5.9,2.46],[1.35,4.5,-2.79,1.5,4.62,-2.74],[2.5,3.85,-2.79,2.65,3.97,-2.74],[4.7,6.0,-2.79,4.85,6.12,-2.74],[.7,3.0,.02,.85,3.12,.07],[1.5,6.0,.02,1.65,6.12,.07],[7.4,6.0,2.82,7.55,6.12,2.87],[5.33,1.6,2.82,5.4,3.6,4.9]],
- heat:[[11.25,5.55,-.8,11.7,6.68,-.05],[8.33,3.95,0,9.63,4.6,1.45],[.45,3.69,-2.72,1.3,4.54,-.74],[1.15,4.4,-1.18,1.3,4.55,-.92]],water:[[9.65,5.95,-2.78,10.2,6.5,-1.95],[9.1,9.0,-.5,9.7,9.6,.15],[-3.7,-4.7,-6.0,-1.8,-3.0,-4.3],[.45,3.69,-2.72,1.3,4.54,-.74],[2.28,3.99,-2.78,2.88,4.56,-1.93]],
- power:[[11.25,5.55,-.8,11.7,6.68,-.05],[9.1,9.0,-.5,9.7,9.6,.15],[5.3,.7,-1.3,5.49,1.14,-.82],[5.21,.5,-2.8,5.49,1.11,-1.57],[5.21,1.15,-2.8,5.49,1.76,-1.57],[5.38,1.32,-1.35,5.49,1.62,-.85],[.45,3.69,-2.72,1.3,4.54,-.74],[8.3,-5.0,-4.28,9.0,-4.5,-3.75]]};
+ heat:[[11.25,5.6,-.75,11.62,6.6,0],[10.16,2.95,.05,10.4,3.65,.65],[10.16,2.5,2.85,10.4,3.2,3.45],[10.15,2.6,-.75,10.4,3.4,-.45],[8.33,3.95,0,9.63,4.6,1.45],[.45,3.69,-2.72,1.3,4.54,-.74],[1.15,4.4,-1.18,1.3,4.55,-.92]],water:[[9.65,5.95,-2.78,10.2,6.5,-1.95],[9.1,9.0,-.5,9.7,9.6,.15],[-3.7,-4.7,-6.0,-1.8,-3.0,-4.3],[.45,3.69,-2.72,1.3,4.54,-.74],[2.28,3.99,-2.78,2.88,4.56,-1.93]],
+ power:[[11.25,5.6,-.75,11.62,6.6,0],[9.1,9.0,-.5,9.7,9.6,.15],[5.3,.7,-1.3,5.49,1.14,-.82],[5.21,.5,-2.8,5.49,1.11,-1.57],[5.21,1.15,-2.8,5.49,1.76,-1.57],[5.38,1.32,-1.35,5.49,1.62,-.85],[.45,3.69,-2.72,1.3,4.54,-.74],[8.3,-5.0,-4.28,9.0,-4.5,-3.75]]};
 const sysG={},marks=$('#marks'),P3=(x,y,z)=>new THREE.Vector3(x,z,y-7);let cur=null,ghost=true,flow=[];
 function sysBuild(k){if(sysG[k])return sysG[k];const g=new THREE.Group,s=SYS[k];g.userData.flow=[];
   for(const [c,pts] of s.lines){const path=new THREE.CurvePath,v=pts.map(p=>P3(...p)),A='fresh warm used out'.includes(c),r=c==='drain'?.045:A?.055:c==='loop'?.016:.026,q=v.map(p=>p.clone());
